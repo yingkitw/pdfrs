@@ -10,7 +10,7 @@ repository = "https://github.com/yingkitw/pdfrs"
 homepage = "https://github.com/yingkitw/pdfrs"
 readme = "README.md"
 license = "Apache-2.0"
-keywords = ["pdf", "markdown", "wasm", "cli", "unicode", "merge", "validation", "python"]
+keywords = ["pdf", "markdown", "cli", "wasm", "unicode"]
 categories = [
     "command-line-utilities",
     "encoding",
