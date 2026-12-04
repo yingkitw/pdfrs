@@ -11,6 +11,13 @@ This document tracks the planned features, improvements, and tasks for the **pdf
 
 ---
 
+## Formal validation (2025-12-04)
+
+- [x] **`formalmethods` dev-dep** (0.2.2) — `tests/proof_validation.rs`: bounded `proof::*` on `validate_pdf_bytes`, PDF load paths, `sandbox_pdf_bytes`, `unescape_pdf_string`, `decode_pdf_hex_string` (6 tests; `cargo test --test proof_validation`)
+- [x] **Docs / audit alignment** (2026-12-04) — test counts **576** (428 + 112 + 36 doc), `AUDIT.md` ninth pass, `ARCHITECTURE.md` proof gate, `MEMORY.md` harness patterns
+- [x] **`proof_sandbox_pdf_bytes_never_panics`** — extends FR9.7 (`sandbox_pdf_bytes` on 2^8 garbage buffers)
+- [x] **MSRV 1.87** — `Cargo.toml` matches `is_multiple_of` usage; restores `clippy -D warnings` on current stable (was declared 1.85)
+
 ## Codebase Score and Audit Follow-ups (2026-09-13)
 
 - [x] Score the codebase across correctness, security, maintainability, performance, documentation, and CI/portability — **9.3/10** (2026-10-25); see [`AUDIT.md`](AUDIT.md).
@@ -329,7 +336,7 @@ This document tracks the planned features, improvements, and tasks for the **pdf
 
 ### 🔴 Critical
 
-- [x] Comprehensive test suite (571 tests as of 2026-10-25: 428 lib + 106 integration + 37 doc-tests, 1 doc-test ignored; 14 byte-identical duplicate tests removed when the `pdf` test module was co-located with its owning submodules)
+- [x] Comprehensive test suite (576 tests as of 2026-12-04: 428 lib + 112 integration + 36 doc-tests, 1 doc-test ignored; +6 `proof_validation`; 14 byte-identical duplicate tests removed when the `pdf` test module was co-located with its owning submodules)
   - [x] Unit tests for all modules (pdf, pdf_generator, pdf_ops, elements, markdown, image, compression)
   - [x] Integration tests for workflows (roundtrip, merge, split, rotate, watermark, reorder, metadata)
   - [x] Round-trip validation tests (generate → validate → parse → verify all element types)

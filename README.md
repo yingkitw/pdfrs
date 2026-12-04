@@ -361,7 +361,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed module documentation. Spec a
 
 ## Testing
 
-571 tests (`cargo test`), including:
+576 tests (`cargo test`), including `tests/proof_validation.rs` (`formalmethods::proof` panic-freedom on bounded PDF bytes), plus:
 - **428 lib tests**: Unit tests across all modules (includes soft-hyphen round-trip, API endpoint, PKCS#7/CMS signing, and rasterizer parity tests)
 - **106 integration tests**: `tests/integration.rs`, `capabilities_v2`, `capability_validation`, `comprehensive_pdf`, `pkcs7_signing`, `raster_parity`, `roundtrip_test`, `trust_chain`, `unicode_integration_test` (the all-algorithm encryption test is split into 4 per-algorithm tests that run in parallel, cutting wall time from ~41s to ~16s in debug mode)
 - **37 doctests**: Public API examples

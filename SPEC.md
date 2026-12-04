@@ -98,6 +98,7 @@
 - **FR9.4**: Round-trip validation: generate → validate → parse → verify content
 - **FR9.5**: Cross-reference stream parsing for PDF 1.5+ (`parse_xref_stream`)
 - **FR9.6**: Object stream handling for compressed objects (`parse_object_stream`)
+- **FR9.7**: Bounded formal checks (`formalmethods` dev-dep, `tests/proof_validation.rs`): exhaustive finite domains over untrusted bytes/strings prove `validate_pdf_bytes`, `PdfDocument::load_from_bytes`, `LazyPdfDocument::load_from_bytes`, `sandbox_pdf_bytes`, `unescape_pdf_string`, and `decode_pdf_hex_string` do not panic (`ProofVerdict::Verified` within declared CI budgets)
 
 #### FR10: Extended Markdown Elements
 
@@ -507,7 +508,7 @@ CLI layer keeps `anyhow::Result` and relies on that conversion.
 - Security (password protection, permissions)
 - Library API (in-memory generation, validation)
 - 27 element types with round-trip validation
-- ~571 tests (`cargo test`, including unit, integration, and doctest coverage)
+- ~576 tests (`cargo test`: 428 lib + 112 integration + 36 doctests, 1 doctest ignored), including `tests/proof_validation.rs` (`formalmethods`, FR9.7)
 - Charts, multi-column layout, thesis TOC/citations, linearized + incremental PDF
 - WebAssembly (`wasm` feature) + canvas viewer demo
 - Native PDF → PNG rasterizer (no external renderer dependency)

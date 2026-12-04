@@ -155,6 +155,9 @@ cargo test
 # Run specific test
 cargo test test_name
 
+# Bounded formal proofs (formalmethods dev-dep)
+cargo test --test proof_validation
+
 # Run with output
 cargo test -- --nocapture
 ```
@@ -163,10 +166,11 @@ cargo test -- --nocapture
 
 1. Add unit tests inside each module under `#[cfg(test)] mod tests { ... }`
 2. Add end-to-end tests under `tests/` (one file per capability area, e.g. `tests/capabilities_v2.rs`)
-3. Test both success and failure cases
-4. Use descriptive test names
-5. Keep tests focused and isolated
-6. Run `cargo test` (full suite) and `cargo test --doc` (doctests) before submitting
+3. For parser/validation panic freedom on bounded garbage input, extend `tests/proof_validation.rs` (`formalmethods::proof`; keep domains within `domain_within_ci_limit`)
+4. Test both success and failure cases
+5. Use descriptive test names
+6. Keep tests focused and isolated
+7. Run `cargo test` (full suite) and `cargo test --doc` (doctests) before submitting
 
 ## Documentation
 

@@ -678,6 +678,7 @@ tests/
 ├── roundtrip_test.rs
 ├── capability_validation.rs
 ├── capabilities_v2.rs             # rasterize/search/redact/SVG/PDF→MD integration coverage
+├── proof_validation.rs            # formalmethods::proof — bounded panic freedom (FR9.7)
 ├── unicode_integration_test.rs
 └── fixtures/          # markdown, sample.png, certs
 benches/
@@ -701,7 +702,7 @@ cargo doc --no-deps
 cargo clippy --all-targets --all-features -- -D warnings
 ```
 
-Latest fully verified run: **2026-10-25** (570 tests passed, 1 ignored doctest; all gates green) —
+Latest fully verified run: **2026-12-04** (576 tests passed, 1 ignored doctest; proof gate green) —
 see `AUDIT.md` for the evidence record. `rust-toolchain.toml` still pins the
 stable toolchain with rustfmt and clippy components.
 
@@ -709,6 +710,7 @@ stable toolchain with rustfmt and clippy components.
 
 - **Unit Tests**: Individual module functionality (`cargo test --lib`)
 - **Integration Tests**: CLI and library end-to-end flows
+- **Bounded Proofs**: `cargo test --test proof_validation` — `formalmethods::proof` panic freedom on finite garbage domains (keep domains within `domain_within_ci_limit`)
 - **Property Tests**: Input validation and edge cases (`proptest`)
 - **Doctests**: Public API examples in module docs
 

@@ -1,8 +1,8 @@
 [package]
 name = "pdfrs"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.87"
 description = "Pure Rust PDF toolkit: Markdown to PDF, merge/split/validate, search/redact, rasterize, full SVG, Unicode/CJK, charts, thesis layout, CLI (pdfcli), Python & WASM — no Poppler, PDFium, or LaTeX"
 authors = ["Ying Kit WONG"]
 documentation = "https://docs.rs/pdfrs"
@@ -89,6 +89,8 @@ sign = ["dep:rsa", "dep:p256", "dep:x509-cert", "dep:der"]
 [dev-dependencies]
 criterion = "0.5"
 proptest = "1.4"
+# For `cargo publish`, use `formalmethods = "0.2.2"` only (drop `path`).
+formalmethods = { version = "0.2.2", path = "../formalmethods-rs" }
 rcgen = "0.13"
 # Used by the signing tests to generate an RSA key pair at run time, so that
 # no private key material is ever checked into the repository.

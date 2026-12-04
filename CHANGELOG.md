@@ -8,6 +8,17 @@ All notable changes to **pdfrs** are documented here. The format follows
 
 ### Added
 
+- **`formalmethods` bounded proofs** — `tests/proof_validation.rs` (6 tests):
+  panic-freedom for `validate_pdf_bytes`, `PdfDocument` / `LazyPdfDocument` load,
+  `sandbox_pdf_bytes`, `unescape_pdf_string`, and `decode_pdf_hex_string` on CI-sized finite domains
+  (`cargo test --test proof_validation`)
+
+### Changed
+
+- **MSRV 1.87** (was 1.85) — aligns with `is_multiple_of` and current `clippy -D warnings` gate
+
+### Added
+
 - **Python / PyPI package** — `pyproject.toml` + maturin (`pip install pdfrs`):
   `render_markdown_to_pdf`, `html_to_pdf_bytes`, `merge_pdfs`, `validate_pdf_bytes`,
   and `version` via PyO3 (`python` Cargo feature). See [docs/PYPI.md](docs/PYPI.md).

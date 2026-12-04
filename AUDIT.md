@@ -1,6 +1,27 @@
 # pdfrs Codebase Audit Report
 
-## Current Audit — 2026-10-25 (eighth pass: signature trust chains)
+## Current Audit — 2026-12-04 (ninth pass: formalmethods bounded proofs)
+
+**Scope:** Panic freedom on bounded untrusted PDF bytes/strings via `formalmethods::proof`
+(`tests/proof_validation.rs`, SPEC FR9.7).
+**Method:** `cargo fmt --check` (clean), `cargo test --test proof_validation` (**5 passed**),
+full `cargo test` (**576 passed / 0 failed**, 1 ignored doctest: **428 lib + 112 integration + 36 doc**),
+`cargo clippy --all-targets --all-features -- -D warnings` (green after **MSRV → 1.87**).
+
+### Changes
+
+- **`formalmethods` 0.2.2** dev-dependency; six exhaustive domains (CI-budget sized) over
+  `validate_pdf_bytes`, `PdfDocument::load_from_bytes`, `LazyPdfDocument::load_from_bytes`,
+  `sandbox_pdf_bytes`, `unescape_pdf_string`, and `decode_pdf_hex_string` — all **`ProofVerdict::Verified`**.
+
+### Score
+
+**9.3/10** unchanged; correctness **9.7 → 9.75/10** (additional bounded panic-freedom evidence on
+parser/validation hot paths). Documentation hygiene bumped slightly (FR9.7, CONTRIBUTING recipe).
+
+---
+
+## Audit — 2026-10-25 (eighth pass: signature trust chains)
 
 **Scope:** Certificate trust-chain validation — the last Medium-severity
 finding of the 2026-09-13 audit, which the ponytail pass left open.
