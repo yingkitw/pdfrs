@@ -1,6 +1,47 @@
 # pdfrs Codebase Audit Report
 
-## Current Audit — 2026-12-04 (ninth pass: formalmethods bounded proofs)
+## Current Audit — 2026-12-12 (dependency, footprint and release-profile pass)
+
+**Scope:** Dependency graph leanness, release binary footprint, and
+inflate/deflate throughput.
+**Method:** `cargo tree` before/after, `cargo build --release --bin pdfcli`
+size comparison, `cargo test` full suite, wasm32 build, CLI smoke
+(`md-to-pdf` → `pdf-to-md` → `optimize-pdf` round trip on `comprehensive.pdf`).
+
+### Changes
+
+- **`syntect` features narrowed** from `default-fancy` to
+  `parsing` + `default-syntaxes` + `default-themes` + `regex-fancy` —
+  exactly what `code_highlight.rs` uses. Removed `plist`, `serde_json`,
+  `yaml-rust`, and syntect's `html` module from the graph (normal-dep
+  package count 163 → 151 unique). `bincode` remains: syntect's `parsing`
+  feature unconditionally enables `dump-create`/`dump-load`.
+- **`flate2` backend switched** to `zlib-rs` + `runtime_detection`
+  (`default-features = false`) — flate2's documented fastest pure-Rust
+  backend; used by every FlateDecode stream path and PNG output.
+- **`[profile.release]` added** — fat LTO, `codegen-units = 1`,
+  `strip = "symbols"` (previously default release settings).
+
+### Evidence
+
+- `pdfcli` release binary: **8,353,552 → 5,893,824 bytes (−29.4%)**.
+- `cargo test`: all suites green (lib + integration + doctests).
+- `cargo build --release --features wasm --no-default-features --lib
+  --target wasm32-unknown-unknown`: green — zlib-rs and slimmed syntect
+  are pure Rust.
+- CLI smoke: `md-to-pdf`, `pdf-to-md`, `optimize-pdf` all succeed on
+  `comprehensive.pdf` (optimize reports 76.2% of original).
+
+### Score
+
+**9.3/10** overall, unchanged. Maintainability and release hygiene
+improved (smaller graph, explicit release tuning); performance evidence
+improved (−29% binary, faster inflate backend) but no benchmark suite
+was re-run, so the 8.5/10 performance rating stands.
+
+---
+
+## Prior Audit — 2026-12-04 (ninth pass: formalmethods bounded proofs)
 
 **Scope:** Panic freedom on bounded untrusted PDF bytes/strings via `formalmethods::proof`
 (`tests/proof_validation.rs`, SPEC FR9.7).
@@ -83,8 +124,12 @@ and portability at **8.4/10** (CI remains intentionally absent).
    JPEGs are not rendered; such images are skipped rather than mis-rendered.
 4. **Low — binary-to-text parsing remains lossy in security paths.** Unchanged;
    acceptable for best-effort inspection.
-5. **Low — unmaintained crates.** Direct `ttf-parser 0.25.1`, transitive
-   `bincode`/`yaml-rust`. Replacement or explicit risk decision pending.
+5. **Low — unmaintained crates.** Direct `ttf-parser 0.25.1` (RUSTSEC-2026-0192)
+   and transitive `bincode 1.3.3` (RUSTSEC-2025-0141, forced by syntect's
+   `parsing` feature → `dump-create`). `yaml-rust` was removed 2026-12-12 by
+   narrowing syntect to `parsing`/`default-syntaxes`/`default-themes`/
+   `regex-fancy` (no `plist-load`/`yaml-load`/`html`). Replacement or explicit
+   risk decision pending.
 6. **Low — no CI workflows in-repo (intentional).** Local gate documented; keep
    running it before releases.
 

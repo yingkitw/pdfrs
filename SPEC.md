@@ -217,7 +217,7 @@
 - **FR28.3**: Web Worker offloading — `wasm/worker.js` loads WASM once and handles `render` requests via `postMessage` with zero-copy `Transferable` transfer
 - **FR28.4**: `PdfWorkerClient` (`wasm/worker-client.js`) — Promise-based API for main-thread usage (`init()`, `render()`, `version()`, `terminate()`)
 - **FR28.5**: IndexedDB caching (`wasm/cache.js`) — `loadWasmWithCache(path, versionKey)` caches compiled WASM binary keyed by crate version for auto-invalidation
-- **FR28.6**: `syntect` uses `default-fancy` (pure Rust regex) for WASM compatibility (no C dependencies)
+- **FR28.6**: `syntect` uses a minimal pure-Rust feature set (`parsing`, `default-syntaxes`, `default-themes`, `regex-fancy`) for WASM compatibility (no C dependencies, no unused plist/yaml/html loaders)
 
 ### Non-Functional Requirements
 

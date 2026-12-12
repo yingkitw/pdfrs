@@ -523,8 +523,10 @@ streams), `document` (object-reference and XObject-resource helpers), `rewrite`
 **Build**: `wasm-pack` via `./scripts/build-wasm.sh` (`--features wasm
 --no-default-features`). The crate declares `crate-type = ["cdylib", "rlib"]` so
 the WASM glue links as a `cdylib` while Rust dependents still use the `rlib`.
-`syntect` uses `default-fancy` (pure Rust regex) for WASM compatibility (no C
-dependencies).
+`syntect` is built with a minimal pure-Rust feature set (`parsing`,
+`default-syntaxes`, `default-themes`, `regex-fancy`) for WASM compatibility —
+no C dependencies, and none of the unused `plist-load`/`yaml-load`/`html`
+loaders.
 
 ### 16. PDF Validation (`src/pdf/validation.rs`)
 

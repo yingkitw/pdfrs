@@ -31,14 +31,28 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 regex = "1.0"
 serde = { version = "1.0", features = ["derive"] }
-syntect = { version = "5.0", default-features = false, features = ["default-fancy"] }
+# Minimal syntect feature set: only what code_highlight.rs needs —
+# embedded syntax/theme dumps + fancy-regex engine. Avoids the heavier
+# `default-fancy` meta-feature (plist-load, yaml-load, html), which pulls
+# in plist, yaml-rust and serde_json for loaders we never call.
+syntect = { version = "5.0", default-features = false, features = [
+    "parsing",
+    "default-syntaxes",
+    "default-themes",
+    "regex-fancy",
+] }
 rayon = { version = "1.10", optional = true }
 ttf-parser = "0.25"
 wasm-bindgen = { version = "0.2", optional = true }
 wasm-bindgen-futures = { version = "0.4", optional = true }
 pyo3 = { version = "0.23", optional = true, features = ["extension-module", "abi3-py38"] }
 subsetter = "0.2"
-flate2 = "1.0"
+# zlib-rs backend: fastest pure-Rust inflate/deflate (beats miniz_oxide and
+# the C zlib implementations); runtime_detection keeps SIMD paths enabled.
+flate2 = { version = "1.0", default-features = false, features = [
+    "zlib-rs",
+    "runtime_detection",
+] }
 sha2 = { version = "0.10", features = ["oid"] }
 md-5 = "0.10"
 aes = "0.8"
@@ -103,6 +117,13 @@ tower = { version = "0.5", features = ["util"] }
 name = "pdfcli"
 path = "src/main.rs"
 required-features = ["cli"]
+
+# Release tuning for pdfcli and downstream release builds: fat LTO +
+# single codegen unit for speed and size, stripped symbols.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
 
 [[bench]]
 name = "pdf_benchmarks"

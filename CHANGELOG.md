@@ -65,6 +65,15 @@ All notable changes to **pdfrs** are documented here. The format follows
 ### Changed
 
 - **MSRV 1.87** (was 1.85) — aligns with `is_multiple_of` and current `clippy -D warnings` gate
+- **Dependency and footprint optimization** — `syntect` narrowed from the
+  `default-fancy` meta-feature to the minimal set the code highlighter
+  actually uses (`parsing`, `default-syntaxes`, `default-themes`,
+  `regex-fancy`), dropping `plist`, `yaml-rust`, `serde_json`, and the
+  `html` module from the dependency graph. `flate2` switched to the
+  `zlib-rs` backend (`default-features = false` + `runtime_detection`),
+  the fastest pure-Rust inflate/deflate implementation. Added a
+  `[profile.release]` with fat LTO, `codegen-units = 1`, and stripped
+  symbols. `pdfcli` release binary: ~8.0 MB → ~5.9 MB (−26%).
 
 ### Added
 
