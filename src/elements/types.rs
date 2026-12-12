@@ -40,6 +40,10 @@ pub enum Element {
     /// Rich paragraph with multiple styled segments
     RichParagraph {
         segments: Vec<TextSegment>,
+        /// Per-paragraph first-line indent override in em (TeX `\noindent`
+        /// forces `Some(0.0)`); `None` uses the layout default with the
+        /// after-heading suppression.
+        indent_em: Option<f32>,
     },
     UnorderedListItem {
         text: String,

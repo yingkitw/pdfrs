@@ -8,6 +8,55 @@ All notable changes to **pdfrs** are documented here. The format follows
 
 ### Added
 
+- **Knuth–Plass line breaking for rich paragraphs** — `src/typeset.rs`
+  (TeX's horizontal-list model: `Node::{Box, Glue, Penalty, Hyphen}`,
+  total-fit DP with fitness classes, greedy fallback) restored from the
+  pre-0.2 vendored implementation. `emit_rich_paragraph` now builds a
+  box/glue list (words = boxes, spaces = glue with stretch w/2 / shrink
+  w/3, hyphenation points = `Node::Hyphen` discretionary breaks at
+  `\hyphenpenalty` 50) and chooses breakpoints by minimum total demerits
+  (tolerance 2.0) instead of greedy first-fit. Line ratios come from the
+  DP, replacing the clamped post-hoc justification. Widow/club control
+  (`\widowpenalty`/`\clubpenalty` semantics via `paragraph_line_chunks`)
+  is restored with it: no single line at a page bottom, no single carried
+  line. 20 recovered typeset unit tests pass verbatim.
+- **Justified paragraphs** — `emit_rich_paragraph` now justifies non-final
+  lines with TeX interword glue semantics (stretch `w/2`, shrink `w/3`,
+  `\parfillskip` ragged last line). Stretch ratio clamped to ≤ 3 (greedy
+  breaks can leave a nearly-empty line that TeX's tolerance would reject);
+  shrink never below 2/3 of the space width. Single-word lines and the
+  final line are left-aligned. `emit_wrapped_text` (plain lines) is
+  unchanged.
+- **Multi-language hyphenation at line breaks** — `src/hyphenate.rs` (Liang's
+  algorithm) restored from the pre-0.2 vendored implementation and extended to
+  four pattern languages: American English (ushyphmax, 2/3 minima), German
+  (hyph-utf8 de-1996 reformed, 2/2), French (hyph-utf8 fr, 2/2), and Spanish
+  (hyph-utf8 es, 2/2), selected via `HyphenationLang::from_bcp47`.
+  `OptimizedPdfGenerator::with_hyphenation(Option<HyphenationLang>)` (and the
+  `generate_pdf_bytes_internal*` pipeline) breaks over-long words at
+  pattern-based hyphenation points and draws `-` at the line end, in both
+  `emit_rich_paragraph` and `emit_wrapped_text`. Mono/code runs and
+  non-alphabetic words are never hyphenated. Off by default (`None`) —
+  output is byte-identical when disabled. Algorithm-level expectations are
+  pinned against pyphen for all four languages.
+- **Configurable line-break tolerance** —
+  `PageLayout::with_paragraph_tolerance(f32)` sets the Knuth–Plass breaker's
+  maximum glue adjustment ratio (default 2.0, previously hardcoded).
+  `emit_rich_paragraph` reads it from the layout; `emit_wrapped_text`
+  (greedy path) is unaffected.
+- **First-line paragraph indent (`\parindent`/`\noindent`)** —
+  `PageLayout::with_paragraph_indent_em(f32)` sets the default first-line
+  indent (em units); `Element::RichParagraph.indent_em: Option<f32>`
+  overrides it per paragraph (`Some(0.0)` = `\noindent` flush-left).
+  Headings still suppress the indent via the existing `prev_was_heading`
+  rule when `indent_em` is `None`.
+- **`OptimizedPdfGenerator::with_accessibility(AccessibilityOptions)`** — accessibility
+  (tagged PDF, document language, title) can now be combined with the profile's
+  compression, font subsetting, and image-base-dir settings in one `generate_bytes`
+  call. Previously callers had to choose between `generate_tagged_pdf_bytes` (no
+  image base, no subsetting) and `OptimizedPdfGenerator` (accessibility silently
+  dropped — `OptimizationSettings.tagged_pdf` was never forwarded). Untagged
+  output is byte-for-byte unchanged (accessibility defaults to `None`).
 - **`formalmethods` bounded proofs** — `tests/proof_validation.rs` (6 tests):
   panic-freedom for `validate_pdf_bytes`, `PdfDocument` / `LazyPdfDocument` load,
   `sandbox_pdf_bytes`, `unescape_pdf_string`, and `decode_pdf_hex_string` on CI-sized finite domains

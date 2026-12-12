@@ -17,6 +17,7 @@ use crate::elements::Element;
 use crate::error::{PdfError, Result};
 
 /// Internal helper for generating PDF bytes with optional font subsetting.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn generate_pdf_bytes_internal(
     elements: &[Element],
     font: &str,
@@ -25,6 +26,7 @@ pub(crate) fn generate_pdf_bytes_internal(
     compression_level: Option<u8>,
     subset_fonts: bool,
     accessibility: Option<&AccessibilityOptions>,
+    hyphenation: Option<crate::hyphenate::HyphenationLang>,
 ) -> Result<Vec<u8>> {
     generate_pdf_bytes_internal_with_base(
         elements,
@@ -35,6 +37,7 @@ pub(crate) fn generate_pdf_bytes_internal(
         subset_fonts,
         accessibility,
         None,
+        hyphenation,
     )
 }
 
@@ -50,6 +53,7 @@ pub(crate) fn generate_pdf_bytes_internal_with_base(
     subset_fonts: bool,
     accessibility: Option<&AccessibilityOptions>,
     image_base_dir: Option<PathBuf>,
+    hyphenation: Option<crate::hyphenate::HyphenationLang>,
 ) -> Result<Vec<u8>> {
     // Dry-run TOC expansion does not need a Unicode encoder.
     let (prepared, citation_defs) = prepare_elements_for_render(
@@ -85,7 +89,8 @@ pub(crate) fn generate_pdf_bytes_internal_with_base(
         layout,
         unicode_font_encoder,
         image_base_dir,
-    );
+    )
+    .with_hyphenation(hyphenation);
     builder.citation_defs = citation_defs;
     render_elements_to_builder(&mut builder, &prepared, base_font_size);
     if !builder.image_errors.is_empty() {
@@ -118,7 +123,16 @@ pub fn generate_pdf_bytes(
     base_font_size: f32,
     layout: PageLayout,
 ) -> Result<Vec<u8>> {
-    generate_pdf_bytes_internal(elements, font, base_font_size, layout, None, false, None)
+    generate_pdf_bytes_internal(
+        elements,
+        font,
+        base_font_size,
+        layout,
+        None,
+        false,
+        None,
+        None,
+    )
 }
 
 /// Same as [`generate_pdf_bytes`], resolving relative image paths against `image_base_dir`.
@@ -138,6 +152,7 @@ pub fn generate_pdf_bytes_with_image_base(
         false,
         None,
         Some(image_base_dir.into()),
+        None,
     )
 }
 
@@ -156,6 +171,7 @@ pub fn generate_pdf_bytes_with_compression(
         layout,
         compression_level,
         false,
+        None,
         None,
     )
 }
@@ -194,6 +210,7 @@ pub fn generate_tagged_pdf_bytes(
         None,
         false,
         Some(&options),
+        None,
     )
 }
 

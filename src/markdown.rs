@@ -28,7 +28,7 @@ fn elements_to_text(elements: &[Element]) -> String {
                 text.push_str(t);
                 text.push('\n');
             }
-            Element::RichParagraph { segments } => {
+            Element::RichParagraph { segments, .. } => {
                 for segment in segments {
                     match segment {
                         TextSegment::Plain(t)
@@ -249,7 +249,7 @@ pub fn markdown_to_pdf_full(
         .parent()
         .map(|p| p.to_path_buf());
     let bytes = crate::pdf_generator::generate_pdf_bytes_internal_with_base(
-        &elements, font, font_size, layout, None, false, None, image_base,
+        &elements, font, font_size, layout, None, false, None, image_base, None,
     )?;
     std::fs::write(pdf_file, bytes)?;
     Ok(())

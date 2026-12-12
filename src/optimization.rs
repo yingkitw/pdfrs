@@ -7,6 +7,7 @@
 //! - Ebook: Mobile-optimized with moderate compression
 
 use crate::error::Result;
+use crate::pdf_generator::AccessibilityOptions;
 use crate::pdf_generator::PageLayout;
 
 /// Optimization profile for PDF generation
@@ -267,6 +268,8 @@ pub struct OptimizedPdfGenerator {
     font: String,
     font_size: f32,
     image_base_dir: Option<std::path::PathBuf>,
+    accessibility: Option<AccessibilityOptions>,
+    hyphenation: Option<crate::hyphenate::HyphenationLang>,
 }
 
 impl OptimizedPdfGenerator {
@@ -280,6 +283,8 @@ impl OptimizedPdfGenerator {
             font: "Helvetica".to_string(),
             font_size: 12.0,
             image_base_dir: None,
+            accessibility: None,
+            hyphenation: None,
         }
     }
 
@@ -307,6 +312,26 @@ impl OptimizedPdfGenerator {
         self
     }
 
+    /// Set accessibility options (tagged PDF, document language, title).
+    ///
+    /// When set, `generate_bytes` forwards them to the PDF pipeline so the
+    /// output carries `/MarkInfo`, `/StructTreeRoot`, `/Lang`, and `/Title`
+    /// while keeping the profile's compression and font-subsetting settings.
+    pub fn with_accessibility(mut self, accessibility: AccessibilityOptions) -> Self {
+        self.accessibility = Some(accessibility);
+        self
+    }
+
+    /// Enable hyphenation at line breaks for the given pattern language
+    /// (`None` disables). Words that do not fit on the current line are
+    /// broken at a pattern-based hyphenation point and a `-` is drawn at
+    /// the line end. Mono/code runs and non-alphabetic words are never
+    /// hyphenated.
+    pub fn with_hyphenation(mut self, lang: Option<crate::hyphenate::HyphenationLang>) -> Self {
+        self.hyphenation = lang;
+        self
+    }
+
     /// Generate a PDF from elements with the current optimization settings
     pub fn generate(&self, elements: &[crate::elements::Element], output_path: &str) -> Result<()> {
         let bytes = self.generate_bytes(elements)?;
@@ -327,8 +352,9 @@ impl OptimizedPdfGenerator {
             self.layout,
             level,
             self.settings.subset_fonts,
-            None,
+            self.accessibility.as_ref(),
             self.image_base_dir.clone(),
+            self.hyphenation,
         )?;
         if self.settings.linearize {
             crate::linearize::linearize_pdf_bytes(&bytes)
@@ -482,6 +508,104 @@ pub fn optimize_pdf_file(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::elements::Element;
+    use crate::hyphenate::HyphenationLang;
+
+    fn sample_elements() -> Vec<Element> {
+        vec![Element::Paragraph {
+            text: "Accessibility test".to_string(),
+        }]
+    }
+
+    #[test]
+    fn test_optimized_generator_with_accessibility_emits_tagged_entries() {
+        let opts = AccessibilityOptions::new()
+            .with_tagged_pdf(true)
+            .with_language("fr".to_string())
+            .with_title("Doc Title".to_string());
+        let bytes = OptimizedPdfGenerator::new(OptimizationProfile::Archive)
+            .with_accessibility(opts)
+            .generate_bytes(&sample_elements())
+            .expect("tagged generation must succeed");
+
+        let content = String::from_utf8_lossy(&bytes);
+        assert!(content.contains("/MarkInfo"), "tagged PDF must be marked");
+        assert!(
+            content.contains("/Lang (fr)"),
+            "document language must be set"
+        );
+        assert!(
+            content.contains("/StructTreeRoot"),
+            "tagged PDF must carry a structure tree"
+        );
+        assert!(content.contains("/Title"), "title must reach the Info dict");
+    }
+
+    #[test]
+    fn test_optimized_generator_without_accessibility_omits_lang() {
+        let bytes = OptimizedPdfGenerator::new(OptimizationProfile::Archive)
+            .generate_bytes(&sample_elements())
+            .expect("untagged generation must succeed");
+
+        let content = String::from_utf8_lossy(&bytes);
+        assert!(
+            !content.contains("/Lang"),
+            "untagged output must not carry /Lang"
+        );
+        assert!(
+            !content.contains("/MarkInfo"),
+            "untagged output must not be marked"
+        );
+    }
+
+    #[test]
+    fn test_optimized_generator_accessibility_with_image_base_dir() {
+        // Accessibility + image base dir + subsetting must compose (the gap that
+        // previously forced callers to choose between generate_tagged_pdf_bytes
+        // and OptimizedPdfGenerator).
+        let opts = AccessibilityOptions::new()
+            .with_tagged_pdf(true)
+            .with_language("de".to_string());
+        let bytes = OptimizedPdfGenerator::new(OptimizationProfile::Archive)
+            .with_accessibility(opts)
+            .with_image_base_dir("/tmp")
+            .generate_bytes(&sample_elements())
+            .expect("tagged generation with image base dir must succeed");
+
+        let content = String::from_utf8_lossy(&bytes);
+        assert!(content.contains("/Lang (de)"));
+        assert!(content.starts_with("%PDF"));
+    }
+
+    #[test]
+    fn test_optimized_generator_hyphenation_draws_line_end_hyphens() {
+        let text = "documentation ".repeat(30);
+        let elements = vec![Element::RichParagraph {
+            segments: vec![crate::elements::TextSegment::Plain(text)],
+            indent_em: None,
+        }];
+        // Uncompressed so the base14 `Tj` operators are greppable in the bytes.
+        let settings = OptimizationSettings::new().with_compression(CompressionLevel::None);
+        let on = OptimizedPdfGenerator::new(OptimizationProfile::Custom(settings))
+            .with_hyphenation(Some(HyphenationLang::En))
+            .generate_bytes(&elements)
+            .expect("hyphenated generation must succeed");
+        let settings = OptimizationSettings::new().with_compression(CompressionLevel::None);
+        let off = OptimizedPdfGenerator::new(OptimizationProfile::Custom(settings))
+            .generate_bytes(&elements)
+            .expect("plain generation must succeed");
+
+        let on_s = String::from_utf8_lossy(&on);
+        let off_s = String::from_utf8_lossy(&off);
+        assert!(
+            on_s.contains("-) Tj"),
+            "hyphenation on must draw a line-end hyphen (base14 text)"
+        );
+        assert!(
+            !off_s.contains("-) Tj"),
+            "hyphenation off must not introduce hyphens"
+        );
+    }
 
     #[test]
     fn test_profile_settings() {

@@ -71,7 +71,7 @@ pub(super) fn document_requires_unicode(elements: &[Element]) -> bool {
                 || points.iter().any(|(l, _)| text_requires_unicode(l))
         }
         Element::TableRow { cells, .. } => cells.iter().any(|c| text_requires_unicode(c)),
-        Element::RichParagraph { segments } => segments.iter().any(|seg| match seg {
+        Element::RichParagraph { segments, .. } => segments.iter().any(|seg| match seg {
             TextSegment::Plain(t)
             | TextSegment::Bold(t)
             | TextSegment::Italic(t)
@@ -170,7 +170,7 @@ pub(super) fn collect_unicode_chars(elements: &[Element]) -> std::collections::B
                     chars.extend(cell.chars());
                 }
             }
-            Element::RichParagraph { segments } => {
+            Element::RichParagraph { segments, .. } => {
                 for seg in segments {
                     match seg {
                         TextSegment::Plain(t)
@@ -224,6 +224,14 @@ pub struct PageLayout {
     pub columns: u8,
     /// Gap between columns in points.
     pub column_gap: f32,
+    /// First-line paragraph indent in em (TeX `\parindent`; 0 = flush-left).
+    /// Suppressed for the first paragraph after a heading, as in LaTeX.
+    pub paragraph_indent_em: f32,
+    /// Line-break tolerance as a maximum glue adjustment ratio
+    /// (stretch/shrink factor) for the Knuth–Plass breaker. TeX's
+    /// `\tolerance` is in badness units; callers translate. 2.0 is the
+    /// loose-but-acceptable default.
+    pub paragraph_tolerance: f32,
 }
 
 impl PageLayout {
@@ -239,6 +247,8 @@ impl PageLayout {
             rtl: false,
             columns: 1,
             column_gap: 18.0,
+            paragraph_indent_em: 0.0,
+            paragraph_tolerance: 2.0,
         }
     }
 
@@ -254,6 +264,8 @@ impl PageLayout {
             rtl: false,
             columns: 1,
             column_gap: 18.0,
+            paragraph_indent_em: 0.0,
+            paragraph_tolerance: 2.0,
         }
     }
 
@@ -262,6 +274,19 @@ impl PageLayout {
             PageOrientation::Portrait => Self::portrait(),
             PageOrientation::Landscape => Self::landscape(),
         }
+    }
+
+    /// Set the first-line paragraph indent in em (TeX `\parindent`).
+    pub fn with_paragraph_indent_em(mut self, em: f32) -> Self {
+        self.paragraph_indent_em = em;
+        self
+    }
+
+    /// Set the line-break tolerance as a maximum glue adjustment ratio
+    /// (TeX `\tolerance` is badness; translate before calling).
+    pub fn with_paragraph_tolerance(mut self, tolerance: f32) -> Self {
+        self.paragraph_tolerance = tolerance;
+        self
     }
 
     /// Set the PDF version for this document.

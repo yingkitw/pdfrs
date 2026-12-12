@@ -143,6 +143,7 @@ This document tracks the planned features, improvements, and tasks for the **pdf
   - [x] Fixed font object ID references in PDF assembly
   - [x] Fixed table rendering crash with ragged row column counts
   - [x] Soft hyphen (U+00AD) round-trip — preserved in Markdown parser, `encode_pdf_text`, `decode_pdf_hex_string`, and `pdf_to_markdown_bytes`; 7 unit + integration tests; base-14 fallback maps to `-`
+  - [x] Multi-language hyphenation at line breaks (2026-12-11) — `src/hyphenate.rs` Liang algorithm; pattern sets for en (ushyphmax), de (hyph-utf8 de-1996), fr, es selected via `HyphenationLang::from_bcp47`; `OptimizedPdfGenerator::with_hyphenation(Option<HyphenationLang>)` breaks over-long words at pattern points and draws `-` at the line end (rich + plain wrappers; mono/code and non-alphabetic words excluded; off by default); expectations pinned against pyphen
 
 ### 🟢 Medium
 
@@ -287,6 +288,7 @@ This document tracks the planned features, improvements, and tasks for the **pdf
   - [x] `element_to_structure()` mapping for all Element variants
   - [x] `AccessibilityOptions` builder (tagged_pdf, language, title)
   - [x] Full tagged PDF generation in output — `generate_tagged_pdf_bytes()` creates `/StructTreeRoot`, `/MarkInfo << /Marked true >>`, `/Lang`, and `/Title` in catalog/Info dictionary; generated PDFs pass `validate_pdf_ua_bytes()` checks
+  - [x] `OptimizedPdfGenerator::with_accessibility()` (2026-12-09) — tagged PDF/language/title now compose with profile compression, font subsetting, and image-base-dir in one `generate_bytes` call (previously the generator path silently dropped accessibility)
   - [x] Screen reader compliance testing — `check_screen_reader_compliance_bytes()` combines PDF/UA validation with text-extraction checks; `check-screen-reader` CLI command; integration test for complex tagged Markdown
 
 - [x] Localization

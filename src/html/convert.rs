@@ -73,6 +73,7 @@ pub fn html_to_pdf_bytes(
         None,
         true,
         None,
+        None,
     )
 }
 
@@ -185,21 +186,30 @@ fn convert_node(
                         return;
                     }
                     if !segments.is_empty() {
-                        out.push(Element::RichParagraph { segments });
+                        out.push(Element::RichParagraph {
+                            segments,
+                            indent_em: None,
+                        });
                     }
                 }
                 "strong" | "b" => {
                     let segments =
                         collect_rich_segments_styled(children, true, style.italic, css_rules);
                     if !segments.is_empty() {
-                        out.push(Element::RichParagraph { segments });
+                        out.push(Element::RichParagraph {
+                            segments,
+                            indent_em: None,
+                        });
                     }
                 }
                 "em" | "i" => {
                     let segments =
                         collect_rich_segments_styled(children, style.bold, true, css_rules);
                     if !segments.is_empty() {
-                        out.push(Element::RichParagraph { segments });
+                        out.push(Element::RichParagraph {
+                            segments,
+                            indent_em: None,
+                        });
                     }
                 }
                 "pre" => {
@@ -324,7 +334,10 @@ fn convert_node(
                     let segments =
                         collect_rich_segments_styled(children, style.bold, style.italic, css_rules);
                     if !segments.is_empty() {
-                        out.push(Element::RichParagraph { segments });
+                        out.push(Element::RichParagraph {
+                            segments,
+                            indent_em: None,
+                        });
                     }
                 }
                 _ => {

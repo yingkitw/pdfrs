@@ -70,6 +70,8 @@ pub(crate) struct ContentStreamBuilder {
     pub(crate) citation_defs: HashMap<String, String>,
     /// Image load/embed failures collected during layout (fail generation if non-empty).
     pub(crate) image_errors: Vec<String>,
+    /// Hyphenation language at line breaks (Liang patterns); `None` = off.
+    hyphenation: Option<crate::hyphenate::HyphenationLang>,
 }
 
 /// A PDF outline (bookmark) destination produced during layout.
@@ -152,6 +154,7 @@ pub fn create_pdf_from_elements_with_layout(
         false,
         None,
         None,
+        None,
     )?;
     std::fs::write(filename, bytes)?;
     Ok(())
@@ -173,6 +176,7 @@ pub fn create_pdf_from_elements_with_layout_and_compression(
         layout,
         compression_level,
         false,
+        None,
         None,
         None,
     )?;

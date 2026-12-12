@@ -1,6 +1,6 @@
 [package]
 name = "pdfrs"
-version = "0.2.2"
+version = "0.2.3"
 edition = "2024"
 rust-version = "1.87"
 description = "Pure Rust PDF toolkit: Markdown to PDF, merge/split/validate, search/redact, rasterize, full SVG, Unicode/CJK, charts, thesis layout, CLI (pdfcli), Python & WASM — no Poppler, PDFium, or LaTeX"

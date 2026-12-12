@@ -79,7 +79,7 @@ mod tests {
         let elements = parse_html("<p>Hello <strong>world</strong></p>");
         assert_eq!(elements.len(), 1);
         match &elements[0] {
-            Element::RichParagraph { segments } => {
+            Element::RichParagraph { segments, .. } => {
                 assert!(
                     segments
                         .iter()
@@ -95,7 +95,7 @@ mod tests {
         let elements = parse_html("<p>Hello <em>world</em></p>");
         assert_eq!(elements.len(), 1);
         match &elements[0] {
-            Element::RichParagraph { segments } => {
+            Element::RichParagraph { segments, .. } => {
                 assert!(
                     segments
                         .iter()
@@ -111,7 +111,7 @@ mod tests {
         let elements = parse_html("<p><strong><em>both</em></strong></p>");
         assert_eq!(elements.len(), 1);
         match &elements[0] {
-            Element::RichParagraph { segments } => {
+            Element::RichParagraph { segments, .. } => {
                 assert!(
                     segments
                         .iter()
@@ -127,7 +127,7 @@ mod tests {
         let elements = parse_html("<p>Use <code>println!</code> function</p>");
         assert_eq!(elements.len(), 1);
         match &elements[0] {
-            Element::RichParagraph { segments } => {
+            Element::RichParagraph { segments, .. } => {
                 assert!(
                     segments
                         .iter()
@@ -210,7 +210,7 @@ mod tests {
         let elements = parse_html("<p>Visit <a href=\"https://rust-lang.org\">Rust</a> now</p>");
         assert_eq!(elements.len(), 1);
         match &elements[0] {
-            Element::RichParagraph { segments } => {
+            Element::RichParagraph { segments, .. } => {
                 assert!(segments.iter().any(|s| matches!(s, TextSegment::Link { text, url } if text == "Rust" && url == "https://rust-lang.org")));
             }
             _ => panic!("expected RichParagraph"),
@@ -249,7 +249,7 @@ mod tests {
         let elements = parse_html("<p><del>deleted</del></p>");
         assert_eq!(elements.len(), 1);
         match &elements[0] {
-            Element::RichParagraph { segments } => {
+            Element::RichParagraph { segments, .. } => {
                 assert!(
                     segments
                         .iter()
@@ -272,7 +272,7 @@ mod tests {
         let elements = parse_html("<p>Line one<br/>Line two</p>");
         assert_eq!(elements.len(), 1);
         let combined = match &elements[0] {
-            Element::RichParagraph { segments } => segments
+            Element::RichParagraph { segments, .. } => segments
                 .iter()
                 .map(|s| match s {
                     TextSegment::Plain(t) => t.clone(),
@@ -356,7 +356,7 @@ mod tests {
         let elements = parse_html(r#"<p>Hello <span style="font-weight: bold">world</span></p>"#);
         assert_eq!(elements.len(), 1);
         match &elements[0] {
-            Element::RichParagraph { segments } => {
+            Element::RichParagraph { segments, .. } => {
                 assert!(
                     segments
                         .iter()
@@ -372,7 +372,7 @@ mod tests {
         let elements = parse_html(r#"<p>Hello <span style="font-style: italic">world</span></p>"#);
         assert_eq!(elements.len(), 1);
         match &elements[0] {
-            Element::RichParagraph { segments } => {
+            Element::RichParagraph { segments, .. } => {
                 assert!(
                     segments
                         .iter()
@@ -389,7 +389,7 @@ mod tests {
             parse_html(r#"<p><span style="font-weight: bold; font-style: italic">both</span></p>"#);
         assert_eq!(elements.len(), 1);
         match &elements[0] {
-            Element::RichParagraph { segments } => {
+            Element::RichParagraph { segments, .. } => {
                 assert!(
                     segments
                         .iter()
@@ -408,7 +408,7 @@ mod tests {
         // The <p> should produce a RichParagraph with bold text.
         assert!(!elements.is_empty());
         match &elements[0] {
-            Element::RichParagraph { segments } => {
+            Element::RichParagraph { segments, .. } => {
                 assert!(
                     segments
                         .iter()
@@ -425,7 +425,7 @@ mod tests {
         let elements = parse_html(html);
         assert!(!elements.is_empty());
         match &elements[0] {
-            Element::RichParagraph { segments } => {
+            Element::RichParagraph { segments, .. } => {
                 assert!(
                     segments
                         .iter()
@@ -442,7 +442,7 @@ mod tests {
         let elements = parse_html(html);
         assert!(!elements.is_empty());
         match &elements[0] {
-            Element::RichParagraph { segments } => {
+            Element::RichParagraph { segments, .. } => {
                 assert!(
                     segments
                         .iter()
@@ -493,7 +493,7 @@ mod tests {
         let elements = parse_html(html);
         assert!(!elements.is_empty());
         match &elements[0] {
-            Element::RichParagraph { segments } => {
+            Element::RichParagraph { segments, .. } => {
                 assert!(
                     segments
                         .iter()
@@ -511,7 +511,7 @@ mod tests {
         let elements = parse_html(html);
         assert!(!elements.is_empty());
         match &elements[0] {
-            Element::RichParagraph { segments } => {
+            Element::RichParagraph { segments, .. } => {
                 assert!(
                     segments
                         .iter()

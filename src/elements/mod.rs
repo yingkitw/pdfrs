@@ -437,7 +437,7 @@ See [@smith2020].\n\
                 .iter()
                 .any(|e| matches!(e, Element::CitationDef { key, .. } if key == "smith2020"))
         );
-        assert!(elements.iter().any(|e| matches!(e, Element::RichParagraph { segments } if segments.iter().any(|s| matches!(s, TextSegment::Citation { key } if key == "smith2020")))));
+        assert!(elements.iter().any(|e| matches!(e, Element::RichParagraph { segments, .. } if segments.iter().any(|s| matches!(s, TextSegment::Citation { key } if key == "smith2020")))));
         assert!(elements.iter().any(|e| matches!(
             e,
             Element::PageNumberMode {
@@ -522,7 +522,7 @@ See [@smith2020].\n\
         assert_eq!(elements.len(), 1);
 
         match &elements[0] {
-            Element::RichParagraph { segments } => {
+            Element::RichParagraph { segments, .. } => {
                 assert!(
                     segments
                         .iter()
@@ -539,7 +539,7 @@ See [@smith2020].\n\
         let elements = parse_markdown(md);
         assert_eq!(elements.len(), 1);
         match &elements[0] {
-            Element::RichParagraph { segments } => {
+            Element::RichParagraph { segments, .. } => {
                 let math = segments.iter().find_map(|s| match s {
                     TextSegment::MathInline(expr) => Some(expr.as_str()),
                     _ => None,

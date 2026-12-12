@@ -48,15 +48,11 @@ fn with_style_scope<F: FnOnce(&mut RenderCtx)>(el: &SvgElement, ctx: &mut Render
     let saved_fill = ctx.fill.clone();
     let saved_stroke = ctx.stroke.clone();
     let saved_sw = ctx.stroke_width;
-    if let Some(s) = el.attrs.get("fill")
-        && let parsed = parse_paint(s)
-    {
-        ctx.fill = parsed;
+    if let Some(s) = el.attrs.get("fill") {
+        ctx.fill = parse_paint(s);
     }
-    if let Some(s) = el.attrs.get("stroke")
-        && let parsed = parse_paint(s)
-    {
-        ctx.stroke = parsed;
+    if let Some(s) = el.attrs.get("stroke") {
+        ctx.stroke = parse_paint(s);
     }
     if let Some(s) = el.attrs.get("stroke-width")
         && let Some(w) = s.trim().trim_end_matches("px").parse::<f32>().ok()

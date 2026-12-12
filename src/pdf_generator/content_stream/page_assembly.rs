@@ -84,7 +84,7 @@ impl ContentStreamBuilder {
     }
 
     /// Advance to the next column, or to a new page when the last column is full.
-    fn advance_column_or_page(&mut self) {
+    pub(super) fn advance_column_or_page(&mut self) {
         let n = self.layout.column_count();
         if self.current_column + 1 < n {
             self.current_column += 1;

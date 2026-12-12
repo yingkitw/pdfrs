@@ -55,9 +55,20 @@ impl ContentStreamBuilder {
             citations: CitationRegistry::new(),
             citation_defs: HashMap::new(),
             image_errors: Vec::new(),
+            hyphenation: None,
         };
         b.begin_page();
         b
+    }
+
+    /// Enable hyphenation at line breaks for the given pattern language
+    /// (`None` disables).
+    pub(crate) fn with_hyphenation(
+        mut self,
+        lang: Option<crate::hyphenate::HyphenationLang>,
+    ) -> Self {
+        self.hyphenation = lang;
+        self
     }
 
     pub(super) fn content_left(&self) -> f32 {

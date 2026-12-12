@@ -192,6 +192,7 @@ pub(super) fn build_page_streams(
         false,
         None,
         image_base_dir,
+        None,
     )?;
     let doc = crate::pdf::PdfDocument::load_from_bytes(&bytes)?;
     let streams = extract_page_streams(&doc);

@@ -368,7 +368,10 @@ pub fn parse_markdown_with_hook(
         if has_inline_formatting(&trimmed_with_refs) {
             let segments = parse_inline_formatting(&trimmed_with_refs);
             if !segments.is_empty() {
-                elements.push(Element::RichParagraph { segments });
+                elements.push(Element::RichParagraph {
+                    segments,
+                    indent_em: None,
+                });
             }
         } else {
             let text = strip_inline_formatting(&trimmed_with_refs);

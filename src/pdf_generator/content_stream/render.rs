@@ -49,6 +49,8 @@ pub(crate) fn render_elements_to_builder(
     let mut table_alignments: Option<Vec<crate::elements::TableAlignment>> = None;
     let mut table_colspans: Vec<Vec<u32>> = Vec::new();
     let mut table_rowspans: Vec<Vec<u32>> = Vec::new();
+    // LaTeX suppresses \parindent for the first paragraph after a heading.
+    let mut prev_was_heading = false;
 
     for elem in elements {
         // Handle table rows specially - accumulate them
@@ -124,8 +126,16 @@ pub(crate) fn render_elements_to_builder(
                     builder.emit_wrapped_text(text, base_font_size);
                 }
             }
-            Element::RichParagraph { segments } => {
-                builder.emit_rich_paragraph(segments, base_font_size);
+            Element::RichParagraph {
+                segments,
+                indent_em,
+            } => {
+                let indent_em = indent_em.unwrap_or(if prev_was_heading {
+                    0.0
+                } else {
+                    builder.layout.paragraph_indent_em
+                });
+                builder.emit_rich_paragraph(segments, base_font_size, indent_em);
             }
             Element::UnorderedListItem { text, depth } => {
                 let indent = "  ".repeat(*depth as usize);
@@ -387,6 +397,7 @@ pub(crate) fn render_elements_to_builder(
                 // Already handled above
             }
         }
+        prev_was_heading = matches!(elem, Element::Heading { .. });
     }
 
     // Flush any remaining table

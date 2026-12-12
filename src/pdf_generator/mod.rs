@@ -384,6 +384,7 @@ Single column again.
             None,
             true,
             None,
+            None,
         )
         .unwrap();
         assert!(bytes.starts_with(b"%PDF"));
@@ -613,6 +614,7 @@ B, 20\n\
             false,
             None,
             Some(fixture),
+            None,
         )
         .unwrap();
         assert!(bytes.starts_with(b"%PDF"));
