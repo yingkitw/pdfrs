@@ -1,6 +1,44 @@
 # pdfrs Codebase Audit Report
 
-## Current Audit — 2026-12-14 (dependency pass: syntect removal)
+## Current Audit — 2026-12-14 (CI restored)
+
+**Scope:** GitHub Actions CI, portability fix.
+**Method:** restored `.github/workflows/ci.yml` verbatim from pre-removal
+history (`5c3c71e^`); ran every job's commands locally before re-adding.
+
+### Changes
+
+- **`.github/workflows/ci.yml` restored** — fmt, clippy (`-D warnings`,
+  default + `api` features), `cargo test` on ubuntu/macos/windows, api
+  feature tests, wasm32 lib build, `--no-default-features` build+test,
+  `cargo bench --no-run` (continue-on-error). Triggers on push/PR to
+  `main`/`master`.
+- **`src/streaming.rs` test fix** — `test_streaming_basic` hardcoded
+  `/tmp/test_stream.pdf`, which fails on Windows (`The system cannot
+  find the path specified` — the exact failure in CI run 37348762135).
+  Now uses `std::env::temp_dir()`, matching existing convention.
+- `audit.yml` (cargo-audit) and `release.yml` (crates.io publish on tags)
+  were **not** restored — cargo-audit currently flags `ttf-parser
+  0.25.1` (RUSTSEC-2026-0192), and tag-triggered publishing has real
+  side effects. Restore deliberately when ready.
+
+### Evidence
+
+- Every workflow command run locally and green: `cargo fmt --check`,
+  `cargo clippy --all-targets --all-features -- -D warnings`,
+  `cargo test` (475 lib + all integration + doctests),
+  `cargo test --no-default-features` (463 lib + suites),
+  `cargo test --features api` (482 lib + suites), wasm32 lib build,
+  `cargo bench --no-run`.
+
+### Score
+
+**9.4/10** overall (+0.1): the H3 "no CI" gap is closed; portability
+risk from silent regressions is reduced.
+
+---
+
+## Prior Audit — 2026-12-14 (dependency pass: syntect removal)
 
 **Scope:** Dependency-graph weight; code highlighting reimplemented
 in-tree.
