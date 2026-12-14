@@ -431,8 +431,10 @@ mod tests {
 
     #[test]
     fn test_streaming_basic() {
+        let path = std::env::temp_dir().join("pdfrs_test_stream.pdf");
         let mut pdf_gen =
-            StreamingPdfGenerator::new("/tmp/test_stream.pdf", PageLayout::portrait()).unwrap();
+            StreamingPdfGenerator::new(path.to_string_lossy().as_ref(), PageLayout::portrait())
+                .unwrap();
 
         pdf_gen.add_heading("Test", 1).unwrap();
         pdf_gen.add_paragraph("Content here").unwrap();
