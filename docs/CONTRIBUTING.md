@@ -127,7 +127,7 @@ feat: add PDF encryption support
 The project is organized into several modules (see [`ARCHITECTURE.md`](../ARCHITECTURE.md) for the full map):
 
 - `pdf/`: PDF parsing, text extraction, structural validation, ToUnicode maps
-- `pdf_generator/`: PDF creation from scratch (with accessibility + syntect highlighting submodules)
+- `pdf_generator/`: PDF creation from scratch (with accessibility + syntax highlighting submodules)
 - `pdf_to_md/`: Structured PDF → Markdown reconstruction
 - `markdown/`: Markdown parsing and conversion pipeline
 - `elements/`: 27 structured `Element` variants produced by the Markdown parser

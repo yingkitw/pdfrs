@@ -14,14 +14,35 @@
 //! are returned unbreakable for every language.
 
 use std::collections::HashMap;
+use std::io::Read;
 use std::sync::OnceLock;
 
-/// Embedded pattern files: `[patterns]` section (Liang patterns) then
-/// `[exceptions]` section (hyphenated words like `as-so-ciate`).
-static PATTERNS_TXT: &str = include_str!("hyph_en_us.txt");
-static PATTERNS_DE: &str = include_str!("hyph_de.txt");
-static PATTERNS_FR: &str = include_str!("hyph_fr.txt");
-static PATTERNS_ES: &str = include_str!("hyph_es.txt");
+/// Embedded pattern files, zlib-compressed by `build.rs` into OUT_DIR so
+/// the binary carries ~90 KiB instead of ~360 KiB of pattern text.
+/// Decompressed once into [`PATTERNS`] on first use. Each file has a
+/// `[patterns]` section (Liang patterns) then an `[exceptions]` section
+/// (hyphenated words like `as-so-ciate`).
+static PATTERNS_EN_Z: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/hyph_en_us.z"));
+static PATTERNS_DE_Z: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/hyph_de.z"));
+static PATTERNS_FR_Z: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/hyph_fr.z"));
+static PATTERNS_ES_Z: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/hyph_es.z"));
+
+/// Decompressed pattern texts, indexed like [`HyphenationLang`]'s spec order
+/// (en, de, fr, es). Lives for the whole process once initialized.
+static PATTERNS: OnceLock<[String; 4]> = OnceLock::new();
+
+fn patterns_text(idx: usize) -> &'static str {
+    PATTERNS.get_or_init(|| {
+        [PATTERNS_EN_Z, PATTERNS_DE_Z, PATTERNS_FR_Z, PATTERNS_ES_Z].map(|blob| {
+            let mut out = Vec::new();
+            flate2::read::ZlibDecoder::new(blob)
+                .read_to_end(&mut out)
+                .expect("embedded hyphenation blob is valid zlib");
+            String::from_utf8(out).expect("hyphenation blob is UTF-8")
+        })
+    })[idx]
+        .as_str()
+}
 
 /// TeX's `\hyphenpenalty`: demerit cost of breaking at a hyphen
 /// (used by the typesetter's `Node::Hyphen` breakpoints).
@@ -58,10 +79,10 @@ impl HyphenationLang {
 
     fn spec(self) -> LangSpec {
         let (txt, left, right) = match self {
-            Self::En => (PATTERNS_TXT, 2, 3),
-            Self::De => (PATTERNS_DE, 2, 2),
-            Self::Fr => (PATTERNS_FR, 2, 2),
-            Self::Es => (PATTERNS_ES, 2, 2),
+            Self::En => (patterns_text(0), 2, 3),
+            Self::De => (patterns_text(1), 2, 2),
+            Self::Fr => (patterns_text(2), 2, 2),
+            Self::Es => (patterns_text(3), 2, 2),
         };
         LangSpec {
             txt,

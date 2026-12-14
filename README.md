@@ -341,7 +341,7 @@ Build or publish wheels: `./scripts/build-pypi.sh` — see [docs/PYPI.md](docs/P
 This tool is built with a modular architecture:
 
 - **PDF Parser** (`src/pdf/`): object model + loading (`objects`), parsing (`parser`), text extraction (`text_extract`), sanitization (`sandbox`), diff (`diff`), decoders (`decode`), validation (`validation`)
-- **PDF Generator** (`src/pdf_generator/`): layout, color, alignment, accessibility, syntect highlighting; `content_stream/` split into builder/elements/charts/math/page-assembly/render
+- **PDF Generator** (`src/pdf_generator/`): layout, color, alignment, accessibility, built-in syntax highlighting; `content_stream/` split into builder/elements/charts/math/page-assembly/render
 - **Typed errors** (`src/error.rs`): `PdfError` + `pdfrs::Result` across the whole library API
 - **Elements** (`src/elements/`): 27 structured element types and markdown parser
 - **Markdown** (`src/markdown.rs`): Markdown-to-PDF pipeline with rich formatting

@@ -74,6 +74,19 @@ All notable changes to **pdfrs** are documented here. The format follows
   the fastest pure-Rust inflate/deflate implementation. Added a
   `[profile.release]` with fat LTO, `codegen-units = 1`, and stripped
   symbols. `pdfcli` release binary: ~8.0 MB → ~5.9 MB (−26%).
+- **Smaller embedded hyphenation data** — `build.rs` now zlib-compresses
+  the four Liang pattern files (~362 KiB → ~160 KiB) that ship inside the
+  binary; they are decompressed once on first use. `pdfcli` release
+  binary: ~5.9 MB → ~5.7 MB.
+- **`syntect` replaced by a built-in highlighter** — `code_highlight.rs`
+  is now a dependency-free per-language scanner (comments, strings,
+  numbers, keywords for ~20 language profiles). Removes `syntect` and its
+  transitive tree (`fancy-regex`, `bincode`, `walkdir`, `plist`,
+  `yaml-rust`, `serde_json`, ~370 KiB embedded syntax dump) — normal-dep
+  packages 151 → 133. Trade-off: highlighting is line-local and
+  approximate (no cross-line state, no Sublime-syntax context matching);
+  exotic languages fall back to plain text. 9 new unit tests cover the
+  scanner.
 
 ### Added
 

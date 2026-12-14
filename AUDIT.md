@@ -1,6 +1,93 @@
 # pdfrs Codebase Audit Report
 
-## Current Audit — 2026-12-12 (dependency, footprint and release-profile pass)
+## Current Audit — 2026-12-14 (dependency pass: syntect removal)
+
+**Scope:** Dependency-graph weight; code highlighting reimplemented
+in-tree.
+**Method:** `cargo-machete` unused-dep scan, `cargo tree` before/after,
+`cargo test` full suite, `cargo clippy --all-targets --all-features --
+-D warnings`, `cargo doc --no-deps`, `cargo fmt --check`, release build +
+CLI smoke.
+
+### Changes
+
+- **`syntect` removed entirely.** `code_highlight.rs` is now a
+  dependency-free per-line scanner: ~20 `LangProfile`s covering the
+  previously mapped languages plus common aliases (kotlin, swift, dart,
+  scss/less, jsonc, etc.), tokenizing comments / strings / numbers /
+  keywords into the same `CodeToken` output. Trade-off (accepted):
+  highlighting is line-local and approximate — no cross-line state, no
+  Sublime-syntax context matching, exotic languages render plain.
+- Transitive tree eliminated: `syntect`, `fancy-regex`, `bincode`,
+  `walkdir`, `plist`, `yaml-rust`, `serde_json` (syntect's copy), and the
+  ~370 KiB embedded syntax dump. Normal-dep packages **151 → 133**.
+- This also resolves the `bincode`/`yaml-rust` unmaintained-crate audit
+  finding — both are gone from the graph. `ttf-parser 0.25.1` remains the
+  only unmaintained direct dep.
+- 9 new unit tests for the scanner (keywords, strings with escapes,
+  comments, numbers, Rust lifetime guard, SQL case-insensitivity, token
+  merging, unknown-language fallback, lossless reconstruction).
+
+### Evidence
+
+- `pdfcli` release binary: **5,695,728 → 4,968,528 bytes (−727 KiB,
+  −12.8%)**; cumulative from pre-optimization baseline **8,353,552 →
+  4,968,528 (−40.5%)**.
+- `cargo test`: all suites green (475 lib incl. 9 new + integration +
+  doctests).
+- `cargo clippy --all-targets --all-features -- -D warnings`: clean.
+- CLI smoke: `md-to-pdf` (code showcase) and `pdf-to-md` succeed.
+
+### Score
+
+**9.3/10** overall, unchanged. Maintainability and release hygiene up
+(one fewer major dep, no embedded dumps, smaller graph); the
+highlighting-quality trade-off is documented in SPEC FR28.6.
+
+---
+
+## Prior Audit — 2026-12-14 (footprint pass: compressed embedded assets)
+
+**Scope:** Release binary footprint, second pass.
+**Method:** `cargo bloat --release --bin pdfcli --crates`, `size -m` section
+analysis, `cargo test` full suite, `cargo clippy --all-targets
+--all-features -- -D warnings`, `cargo doc --no-deps`, `cargo fmt --check`.
+
+### Changes
+
+- **Hyphenation pattern files are now compressed at build time.** `build.rs`
+  zlib-compresses `src/hyph_{en_us,de,fr,es}.txt` (~362 KiB) into `OUT_DIR`
+  (~160 KiB); `src/hyphenate.rs` decompresses all four once into a
+  process-lifetime `OnceLock` on first use — same eager-parse semantics as
+  before. `flate2` added as a build-dependency (already in the graph).
+- **`panic = "abort"` was evaluated and rejected**: it would apply to the
+  maturin/PyO3 release build, where Rust panics must unwind across the FFI
+  boundary into Python exceptions — aborting would crash the interpreter.
+- **Syntect dump subsetting was evaluated and rejected**: syntax contexts
+  cross-reference each other by index (HTML/Markdown embed others), so a
+  naive subset panics inside `SyntaxSetBuilder::build`. A correct subset
+  needs the full cross-reference closure — not worth ~250 KiB of risk.
+
+### Evidence
+
+- `pdfcli` release binary: **5,893,824 → 5,695,728 bytes (−198 KiB, −3.4%)**;
+  cumulative from pre-optimization baseline **8,353,552 → 5,695,728
+  (−31.8%)**.
+- `cargo test`: all suites green (466 lib + integration + 36 doctests).
+- `cargo bloat` crate profile: pdfrs 834 KiB, std 742 KiB, pdfcli 512 KiB,
+  regex stack ~560 KiB, fontations ~450 KiB, crypto ~200 KiB `.text`;
+  `__const` ~1.1 MiB (syntect dump ~370 KiB is the largest single blob).
+- Remaining `.text` is dominated by first-party code and `std`; further
+  cuts require feature-gating (`sign`, `parallel`) or API changes.
+
+### Score
+
+**9.3/10** overall, unchanged. Release hygiene improved (smaller binary,
+documented dead-ends for future passes).
+
+---
+
+## Prior Audit — 2026-12-12 (dependency, footprint and release-profile pass)
 
 **Scope:** Dependency graph leanness, release binary footprint, and
 inflate/deflate throughput.

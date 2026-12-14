@@ -139,7 +139,7 @@ PDF File → Header Parser → XRef Parser → Object Parser → Document Builde
   `render` (render loop, TOC expansion, bibliography);
   plus `prepare_elements_for_render` / `render_elements_to_builder`
 - `src/pdf_generator/layout.rs` — `PageLayout`, `PageOrientation`, `PdfVersion`, `Color`, `TextAlign`, font-size / text-width helpers
-- `src/pdf_generator/code_highlight.rs` — syntect-based syntax highlighting for code blocks
+- `src/pdf_generator/code_highlight.rs` — built-in per-language syntax highlighting for code blocks (comments/strings/numbers/keywords; no external syntax engine)
 - `src/pdf_generator/math_layout.rs` — math layout helpers
 - `src/pdf_generator/text_support/` — math-to-text conversion (`math`) and PDF text encoding helpers (`encode`)
 - `src/pdf_generator/unicode_support.rs` — Unicode TTF discovery/loading and glyph-ID encoder for embedded Type0/CIDFont paths
@@ -523,10 +523,8 @@ streams), `document` (object-reference and XObject-resource helpers), `rewrite`
 **Build**: `wasm-pack` via `./scripts/build-wasm.sh` (`--features wasm
 --no-default-features`). The crate declares `crate-type = ["cdylib", "rlib"]` so
 the WASM glue links as a `cdylib` while Rust dependents still use the `rlib`.
-`syntect` is built with a minimal pure-Rust feature set (`parsing`,
-`default-syntaxes`, `default-themes`, `regex-fancy`) for WASM compatibility —
-no C dependencies, and none of the unused `plist-load`/`yaml-load`/`html`
-loaders.
+Code highlighting is a built-in scanner with no external dependencies, so the
+WASM build has no C dependencies and no syntax-definition dumps to ship.
 
 ### 16. PDF Validation (`src/pdf/validation.rs`)
 
