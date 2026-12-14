@@ -99,8 +99,9 @@ flate2 = { version = "1.0", default-features = false, features = [
 [dev-dependencies]
 criterion = "0.5"
 proptest = "1.4"
-# For `cargo publish`, use `formalmethods = "0.2.2"` only (drop `path`).
-formalmethods = { version = "0.2.2", path = "../formalmethods-rs" }
+# Published on crates.io; CI and `cargo publish` need the registry dep
+# (a `path` dep on a sibling checkout breaks fresh clones).
+formalmethods = "0.2.2"
 rcgen = "0.13"
 # Used by the signing tests to generate an RSA key pair at run time, so that
 # no private key material is ever checked into the repository.

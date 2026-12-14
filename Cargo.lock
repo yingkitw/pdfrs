@@ -653,6 +653,8 @@ dependencies = [
 [[package]]
 name = "formalmethods"
 version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0909316e0997d817f07e0e8819f5d8738887c811ba1e7d858ede1d1a0628c2e0"
 
 [[package]]
 name = "futures-core"
