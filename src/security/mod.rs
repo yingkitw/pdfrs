@@ -5,12 +5,18 @@
 
 mod certificates;
 mod encryption;
+#[cfg(feature = "sign")]
+mod revocation;
 mod signature;
 #[cfg(feature = "sign")]
 mod trust;
 
 pub use certificates::*;
 pub use encryption::*;
+#[cfg(feature = "sign")]
+pub use revocation::{
+    CertificateRevocation, RevocationList, RevocationStatus, evaluate_revocation,
+};
 pub use signature::*;
 #[cfg(feature = "sign")]
 pub use trust::{TrustEvaluation, TrustStore, TrustedCertificate, evaluate_chain};

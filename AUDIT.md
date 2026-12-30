@@ -1,6 +1,48 @@
 # pdfrs Codebase Audit Report
 
-## Current Audit — 2026-12-30 (ttf-parser → skrifa/read-fonts)
+## Current Audit — 2026-12-30 (offline CRL revocation checking)
+
+**Scope:** The remaining signing gap — revocation — implemented offline.
+**Method:** call-site inventory of the trust/verify path, der 0.7.10 API
+verification against vendored sources, rcgen 0.13.2 CRL generation for
+tests, full test suite, clippy `-D warnings` (default + `api`).
+
+### Changes
+
+- **`security::RevocationList` + `verify_pdf_signature_bytes_with_trust_and_revocation`**
+  — every chain certificate is checked against caller-supplied CRLs
+  (PEM `X509 CRL` blocks or DER). Hand-rolled `TBSCertList` parsing on the
+  existing `der` 0.7 (no new dependencies); CRL signature verification reuses
+  the trust module's extracted `verify_signature_value` core (RSA PKCS#1
+  v1.5 / ECDSA P-256, SHA-256). CLI: `pdfcli verify-signature --crl <file>`.
+- **Honest statuses, by construction**: `Revoked { revoked_at }` only when a
+  verifying, fresh CRL from the certificate's issuer lists the serial;
+  `NotRevoked` only when such a CRL covers it; `Unchecked { reason }`
+  otherwise (no CRL, issuer unknown, signature invalid, stale `nextUpdate`,
+  unsupported algorithm). A stale CRL can neither clear nor revoke.
+- OCSP, indirect CRLs and distribution-point restrictions remain out of
+  scope (network / narrowing of scope) — documented in SPEC.md and README.
+- `time` added as a **dev-dependency only** (rcgen's `OffsetDateTime` for
+  CRL fixtures; already in the lock via rcgen).
+
+### Evidence
+
+- `tests/trust_chain.rs`: 13 passed — 6 new revocation tests (revoked leaf,
+  clean fresh CRL → `NotRevoked`, no CRLs → `Unchecked`, stale CRL →
+  `Unchecked(stale)`, wrong-issuer CRL ignored, CLI end-to-end with an
+  rcgen-signed CRL file).
+- Full gate: fmt clean, clippy `-D warnings` (default + `api`) green,
+  full suite green (see TODO.md receipts).
+
+### Score
+
+**9.5/10** (unchanged): the change closes a functional gap without moving
+any dimension's evidence baseline; the honest-`Unchecked` design keeps the
+security posture conservative.
+
+---
+
+## Prior Audit — 2026-12-30 (ttf-parser → skrifa/read-fonts)
 
 **Scope:** Last unmaintained dependency removed from the graph.
 **Method:** full `ttf-parser` call-site inventory (7 files), skrifa 0.42 /

@@ -8,7 +8,11 @@ use super::regexes::re_sig_obj;
 use crate::error::Result;
 
 #[cfg(feature = "sign")]
-use crate::security::{TrustEvaluation, TrustStore, TrustedCertificate, evaluate_chain};
+#[cfg(feature = "sign")]
+use crate::security::{
+    CertificateRevocation, RevocationList, RevocationStatus, TrustEvaluation, TrustStore,
+    TrustedCertificate, evaluate_chain, evaluate_revocation,
+};
 
 /// Information about a detected digital signature in a PDF
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -170,39 +174,110 @@ fn evaluate_signature_chain(
     signature: &SignatureInfo,
     trust: &TrustStore,
 ) -> Result<TrustEvaluation> {
-    let Some(range) = signature.byte_range.as_deref() else {
+    let (certs, none_reason) = signature_cms_certs(pdf_bytes, signature)?;
+    let Some((signer, pool)) = certs else {
         return Ok(TrustEvaluation {
             trusted: false,
             chain: Vec::new(),
-            reason: Some("signature has no /ByteRange".to_string()),
+            reason: none_reason,
         });
+    };
+    Ok(evaluate_chain(&signer, &pool, trust))
+}
+
+/// Signer certificate and companion certificates of a CMS signature, or the
+/// reason none were found (the trust report's rejection reason).
+type SignatureCerts = (Option<(Vec<u8>, Vec<Vec<u8>>)>, Option<String>);
+
+/// Extract the signer certificate and companion certificates of one CMS
+/// signature. `Ok((None, reason))` explains why none were found — the reason
+/// strings are the trust report's rejection reasons.
+#[cfg(feature = "sign")]
+fn signature_cms_certs(pdf_bytes: &[u8], signature: &SignatureInfo) -> Result<SignatureCerts> {
+    let Some(range) = signature.byte_range.as_deref() else {
+        return Ok((None, Some("signature has no /ByteRange".to_string())));
     };
     let Some(contents) = extract_signature_contents(pdf_bytes, range) else {
-        return Ok(TrustEvaluation {
-            trusted: false,
-            chain: Vec::new(),
-            reason: Some("signature has no readable /Contents".to_string()),
-        });
+        return Ok((
+            None,
+            Some("signature has no readable /Contents".to_string()),
+        ));
     };
-
     let Some(validation) =
         crate::pdf_ops::signing::validate_cms(pdf_bytes, Some(range), &contents)?
     else {
-        return Ok(TrustEvaluation {
-            trusted: false,
-            chain: Vec::new(),
-            reason: Some("signature is not a CMS SignedData container".to_string()),
-        });
+        return Ok((
+            None,
+            Some("signature is not a CMS SignedData container".to_string()),
+        ));
     };
-
     let Some(signer) = validation.signer_certificate else {
-        return Ok(TrustEvaluation {
-            trusted: false,
-            chain: Vec::new(),
-            reason: Some("no embedded certificate verified the signature".to_string()),
-        });
+        return Ok((
+            None,
+            Some("no embedded certificate verified the signature".to_string()),
+        ));
     };
-    Ok(evaluate_chain(&signer, &validation.certificates, trust))
+    Ok((Some((signer, validation.certificates)), None))
+}
+
+/// A signature verified against a trust store **and** checked for revocation.
+#[cfg(feature = "sign")]
+#[derive(Debug, Clone)]
+pub struct RevocationCheckedSignatureInfo {
+    /// The base signature report.
+    pub signature: SignatureInfo,
+    /// True when the chain reaches a trusted root certificate.
+    pub trusted: bool,
+    /// The chain, leaf certificate first.
+    pub chain: Vec<TrustedCertificate>,
+    /// Why the chain was rejected, when it was.
+    pub reason: Option<String>,
+    /// Revocation status of every certificate in the chain, leaf first.
+    pub revocation: Vec<CertificateRevocation>,
+}
+
+/// Verify the digital signatures in a PDF, validate their certificate chains
+/// against `trust`, and check each chain certificate against the supplied
+/// CRLs.
+///
+/// Revocation is evaluated **offline**: `crls` holds CRLs the caller supplies
+/// (see [`pdfrs::security::RevocationList`]). A certificate is only reported
+/// as "not revoked" when a verifying, fresh CRL issued by its issuer covers
+/// it; without such a CRL the status is `Unchecked` with the reason. OCSP is
+/// not supported (it requires network access).
+#[cfg(feature = "sign")]
+pub fn verify_pdf_signature_bytes_with_trust_and_revocation(
+    pdf_bytes: &[u8],
+    trust: &TrustStore,
+    crls: &RevocationList,
+) -> Result<Vec<RevocationCheckedSignatureInfo>> {
+    let signatures = verify_pdf_signature_bytes(pdf_bytes)?;
+    let mut out = Vec::with_capacity(signatures.len());
+
+    for signature in signatures {
+        let evaluation = evaluate_signature_chain(pdf_bytes, &signature, trust)?;
+        let revocation = match signature_cms_certs(pdf_bytes, &signature)? {
+            (Some((signer, pool)), _) => evaluate_revocation(&signer, &pool, trust, crls),
+            (None, reason) => vec![CertificateRevocation {
+                subject: signature.certificate_subject.clone().unwrap_or_default(),
+                serial_hex: String::new(),
+                depth: 0,
+                status: RevocationStatus::Unchecked {
+                    reason: reason.unwrap_or_else(|| {
+                        "no verifiable certificate in the signature".to_string()
+                    }),
+                },
+            }],
+        };
+        out.push(RevocationCheckedSignatureInfo {
+            signature,
+            trusted: evaluation.trusted,
+            chain: evaluation.chain,
+            reason: evaluation.reason,
+            revocation,
+        });
+    }
+    Ok(out)
 }
 
 /// Read the `/Contents` hex of the signature dictionary covering `range`.

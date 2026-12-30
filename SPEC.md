@@ -520,7 +520,7 @@ CLI layer keeps `anyhow::Result` and relies on that conversion.
 ### Remaining Features
 
 - Pixel-perfect PDF rendering parity with PDFium/Ghostscript
-- Signature revocation checking (CRL/OCSP) — trust chains are built and verified, but revocation needs network access
+- Signature revocation via OCSP — CRL checking works offline on caller-supplied CRL files (`security::RevocationList`); OCSP needs a network responder
 - Expanded rustdoc API examples
 
 ### Advanced Features (Surpassing Ghostscript)
@@ -590,7 +590,8 @@ CLI layer keeps `anyhow::Result` and relies on that conversion.
 - **FR19.2**: JavaScript sandbox for PDF actions — ✅ `sandbox()` / `sandbox-pdf` detects and neutralizes JS actions, `javascript:` URIs, and document script trees
 - **FR19.3**: Digital signature creation and verification — ✅ two tiers:
   - **Cryptographic PKCS#7/CMS signing** (`sign` feature, default): `sign_pdf_cms` / `sign_pdf_cms_bytes` build a detached CMS `SignedData` (SHA-256, embedded certificate) with an RSA (PKCS#1 v1.5) or ECDSA P-256 PKCS#8 PEM key; `verify_pdf_signature` recomputes the digest over `/ByteRange` and verifies against the embedded certificate, reporting `SignatureInfo::valid` honestly. CLI `pdfcli sign --key <pem>`; `verify-signature` prints validity.
-  - **Certificate trust chains** (`sign` feature, default): `SigningKeyMaterial::with_chain` embeds the issuing CA certificates with the signature, and `verify_pdf_signature_bytes_with_trust` chains the signer certificate up to a root in a `TrustStore` — each link verified with the issuer's public key and each certificate checked against its validity window. CLI `pdfcli verify-signature --trusted-cert <pem>` / `--trust-dir <dir>`. Revocation (CRL/OCSP) is **not** evaluated: it needs network access.
+  - **Certificate trust chains** (`sign` feature, default): `SigningKeyMaterial::with_chain` embeds the issuing CA certificates with the signature, and `verify_pdf_signature_bytes_with_trust` chains the signer certificate up to a root in a `TrustStore` — each link verified with the issuer's public key and each certificate checked against its validity window. CLI `pdfcli verify-signature --trusted-cert <pem>` / `--trust-dir <dir>`.
+  - **Offline CRL revocation** (`sign` feature, default): `verify_pdf_signature_bytes_with_trust_and_revocation` checks every chain certificate against caller-supplied CRLs (`security::RevocationList`, PEM `X509 CRL` blocks or DER). A CRL counts only when its issuer name matches the certificate's issuer, its signature verifies with that issuer's public key (RSA/ECDSA, SHA-256) and it is fresh (`nextUpdate`); revoked serials report `Revoked` with the date, covered-but-clean report `NotRevoked`, everything else reports `Unchecked` with the reason — never a silent "valid". CLI `pdfcli verify-signature --crl <file>` (repeatable). OCSP is not implemented (needs network).
   - **Structural placeholder** (legacy, `sign_pdf`): signature-dict structure with SHA-256 digest only, no private-key operation — always verifies as `valid: false` and is documented as not for authentication use.
 - **FR19.4**: Certificate management — ✅ PEM certificate store, import/list CLI, `/Cert` embedding on sign, extraction from signed PDFs
 - **FR19.5**: DRM and permission enforcement

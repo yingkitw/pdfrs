@@ -8,6 +8,8 @@ All notable changes to **pdfrs** are documented here. The format follows
 
 ### Added
 
+- **Offline CRL revocation checking for signatures** — `verify_pdf_signature_bytes_with_trust_and_revocation` and the CLI `verify-signature --crl <file>` (repeatable, PEM or DER) check every chain certificate against caller-supplied CRLs (`security::RevocationList`). The decision is honest by construction: a CRL counts only when its issuer name matches, its signature verifies with the issuer's public key (RSA/ECDSA, SHA-256) and it is fresh (`nextUpdate`); covered certificates report `NotRevoked` or `Revoked { revoked_at }`, everything else reports `Unchecked { reason }`. OCSP remains out of scope (needs network access). 6 new tests (revoked/clean/stale/wrong-issuer/none/CLI).
+
 - **Knuth–Plass line breaking for rich paragraphs** — `src/typeset.rs`
   (TeX's horizontal-list model: `Node::{Box, Glue, Penalty, Hyphen}`,
   total-fit DP with fitness classes, greedy fallback) restored from the

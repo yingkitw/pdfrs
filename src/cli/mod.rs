@@ -236,7 +236,8 @@ pub(crate) fn run() {
             input,
             trusted_cert,
             trust_dir,
-        } => commands::security::cmd_verify_signature(input, trusted_cert, trust_dir),
+            crl,
+        } => commands::security::cmd_verify_signature(input, trusted_cert, trust_dir, crl),
         Commands::Protect {
             input,
             output,

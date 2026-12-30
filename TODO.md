@@ -11,6 +11,11 @@ This document tracks the planned features, improvements, and tasks for the **pdf
 
 ---
 
+## Offline CRL revocation checking (2026-12-30)
+
+- [x] **The last signing gap, minus the network dependency** — OCSP needs a responder, but CRLs are files: `security::RevocationList` parses caller-supplied CRLs (PEM/DER) and `verify_pdf_signature_bytes_with_trust_and_revocation` checks every chain certificate. Hand-rolled `TBSCertList` parsing on the existing `der` 0.7 (no new deps; signature verification reuses the trust module's extracted `verify_signature_value` core). Honest statuses: `Revoked { revoked_at }` / `NotRevoked` (only under a verifying + fresh issuer CRL) / `Unchecked { reason }`. CLI: `pdfcli verify-signature --crl <file>` (repeatable). 6 new tests in `tests/trust_chain.rs` incl. a CLI end-to-end run with an rcgen-signed CRL.
+- [x] **Remaining out of scope (by design): OCSP, indirect CRLs, distribution-point restrictions.** Recorded in SPEC.md and README limitations.
+
 ## ttf-parser → skrifa/read-fonts migration (2026-12-30)
 
 - [x] **Last unmaintained dependency removed** (RUSTSEC-2026-0192): `ttf-parser 0.25.1` → `skrifa 0.42` + `read-fonts 0.39`, zero new packages (both already in-tree via `subsetter`; 168 unique packages after, `cargo tree -i ttf-parser` matches nothing). Shared parse entry `src/pdf/mod.rs::parse_font_ref`; 7 call-site files migrated (raster glyph outlines + `horizontal_fit` + `OutlinePen` builder, unicode/CID encoder, text-extraction reverse map, validity gates, 2 tests). Audit score 9.4 → **9.5** (AUDIT.md 2026-12-30).

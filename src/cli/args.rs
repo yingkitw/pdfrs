@@ -411,6 +411,11 @@ pub(crate) enum Commands {
             help = "Directory of trusted root certificate PEM files; enables chain validation"
         )]
         trust_dir: Option<String>,
+        #[arg(
+            long = "crl",
+            help = "Certificate revocation list file, PEM or DER (repeatable); enables revocation checking"
+        )]
+        crl: Vec<String>,
     },
     #[command(about = "Add password protection and permissions to PDF")]
     Protect {

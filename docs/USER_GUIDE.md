@@ -110,6 +110,7 @@ All commands are invoked via the `pdfcli` binary. Run `pdfcli --help` for the fu
 | `sign <input.pdf> <output.pdf> --key key.pem --certificate cert.pem` | Cryptographic PKCS#7/CMS signature (`--key` required) |
 | `verify-signature <input.pdf>` | Cryptographic signature check (digest + embedded cert) |
 | `verify-signature <input.pdf> --trusted-cert root.pem` | Also validate the certificate chain to a trusted root (repeatable; or `--trust-dir`) |
+| `verify-signature <input.pdf> --crl issuer.crl` | Also check chain certificates against a CRL (PEM/DER, repeatable) |
 | `import-certificate <id> <cert.pem> --store certs/` | Import X.509 certificate |
 | `list-certificates --store certs/` | List stored certificates |
 

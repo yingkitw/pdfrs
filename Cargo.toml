@@ -113,6 +113,8 @@ rcgen = "0.13"
 # no private key material is ever checked into the repository.
 rsa = { version = "0.9", features = ["pem"] }
 rand = "0.8"
+# CRL generation timestamps in the revocation tests (rcgen re-uses `time`).
+time = "0.3"
 tokio = { version = "1.0", features = ["rt", "macros", "rt-multi-thread"] }
 tower = { version = "0.5", features = ["util"] }
 

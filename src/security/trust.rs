@@ -8,9 +8,10 @@
 //! through its issuers (each link verified with the issuer's public key) until
 //! a trusted root is reached.
 //!
-//! Revocation is **not** evaluated: CRL and OCSP checking need network access,
-//! which is out of scope for a library. A chain that validates here may still
-//! have been revoked by its issuer.
+//! Revocation is **not** evaluated by this module: a chain that validates here
+//! may still have been revoked by its issuer. CRL checking lives in
+//! [`crate::security::revocation`] — it is offline-capable because the caller
+//! supplies the CRL files; OCSP stays out of scope (it needs network access).
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -22,7 +23,7 @@ use x509_cert::time::Time;
 use crate::error::{PdfError, Result};
 
 /// Maximum number of certificates in a chain (leaf plus issuers).
-const MAX_CHAIN_DEPTH: usize = 10;
+pub(super) const MAX_CHAIN_DEPTH: usize = 10;
 
 /// Object identifiers used when verifying certificate signatures.
 mod oid {
@@ -219,7 +220,7 @@ pub fn evaluate_chain(leaf_der: &[u8], pool: &[Vec<u8>], trust: &TrustStore) -> 
     TrustEvaluation::rejected(chain, "certificate chain is too long")
 }
 
-fn find_issuer(
+pub(super) fn find_issuer(
     cert: &Certificate,
     cert_der: &[u8],
     pool: &[Vec<u8>],
@@ -267,7 +268,25 @@ fn verify_certificate_signature(
     let Some(signature) = child.signature.as_bytes() else {
         return false;
     };
-    let alg_oid = child.signature_algorithm.oid.as_bytes();
+    verify_signature_value(
+        child.signature_algorithm.oid.as_bytes(),
+        signature,
+        &tbs,
+        issuer,
+    )
+}
+
+/// Verify a signed blob (a `tbsCertificate` or `tbsCertList`) against the
+/// issuing certificate's public key: RSA PKCS#1 v1.5 or ECDSA P-256, SHA-256.
+///
+/// Shared by certificate chain building (`evaluate_chain`) and CRL
+/// revocation checking (`revocation`).
+pub(super) fn verify_signature_value(
+    alg_oid: &[u8],
+    signature: &[u8],
+    tbs: &[u8],
+    issuer: &Certificate,
+) -> bool {
     let spki = &issuer.tbs_certificate.subject_public_key_info;
     let key_oid = spki.algorithm.oid.as_bytes();
 
@@ -284,9 +303,7 @@ fn verify_certificate_signature(
         let Ok(sig) = rsa::pkcs1v15::Signature::try_from(signature) else {
             return false;
         };
-        verifying
-            .verify_prehash(&Sha256::digest(&tbs), &sig)
-            .is_ok()
+        verifying.verify_prehash(&Sha256::digest(tbs), &sig).is_ok()
     } else if key_oid == oid::EC_PUBLIC_KEY && alg_oid == oid::ECDSA_WITH_SHA256 {
         use p256::ecdsa::signature::hazmat::PrehashVerifier;
         let Ok(point) =
@@ -294,7 +311,7 @@ fn verify_certificate_signature(
         else {
             return false;
         };
-        let digest = Sha256::digest(&tbs);
+        let digest = Sha256::digest(tbs);
         // RFC 5758 requires the DER `ECDSA-Sig-Value`; some producers write
         // the fixed-length r||s pair instead, so both are accepted.
         if let Ok(signature) = p256::ecdsa::DerSignature::try_from(signature) {
@@ -314,8 +331,10 @@ fn verify_certificate_signature(
 ///
 /// X.509 signatures cover those exact bytes. Re-encoding from a parsed
 /// structure (or via `Any::to_der`) can change length-form or field order and
-/// then fail verification even when the certificate is valid.
-fn tbs_bytes(cert_der: &[u8]) -> Option<Vec<u8>> {
+/// then fail verification even when the certificate is valid. The same shape
+/// (`SEQUENCE` wrapping the signed part) holds for CRLs, so this helper also
+/// extracts a `tbsCertList`.
+pub(super) fn tbs_bytes(cert_der: &[u8]) -> Option<Vec<u8>> {
     if cert_der.first().copied()? != 0x30 {
         return None;
     }
@@ -391,7 +410,7 @@ fn validity_problem(cert: &Certificate) -> Option<String> {
 }
 
 /// Convert an X.509 time to seconds since the Unix epoch.
-fn time_to_unix(time: &Time) -> Option<u64> {
+pub(super) fn time_to_unix(time: &Time) -> Option<u64> {
     match time {
         Time::UtcTime(t) => Some(t.to_unix_duration().as_secs()),
         Time::GeneralTime(t) => Some(t.to_unix_duration().as_secs()),
@@ -409,7 +428,7 @@ fn issuer_of(cert: &Certificate) -> String {
 }
 
 /// Extract a readable distinguished name from a DER-encoded `Name`.
-fn display_name(der: &[u8]) -> String {
+pub(super) fn display_name(der: &[u8]) -> String {
     let lossy = String::from_utf8_lossy(der);
     for marker in ["CN=", "O=", "OU="] {
         if let Some(idx) = lossy.find(marker) {
@@ -453,7 +472,7 @@ fn split_pem_certificates(pem: &str) -> Result<Vec<Vec<u8>>> {
 }
 
 /// Hex-encode bytes.
-fn to_hex(bytes: &[u8]) -> String {
+pub(super) fn to_hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 

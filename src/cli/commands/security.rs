@@ -166,11 +166,13 @@ pub(crate) fn cmd_verify_signature(
     input: String,
     trusted_cert: Vec<String>,
     trust_dir: Option<String>,
+    crl: Vec<String>,
 ) {
     // A trust store turns the report from "the bytes were signed by the
-    // embedded key" into "the key belongs to a trusted issuer".
+    // embedded key" into "the key belongs to a trusted issuer"; CRLs add the
+    // revocation decision for the chain certificates.
     #[cfg(feature = "sign")]
-    if !trusted_cert.is_empty() || trust_dir.is_some() {
+    if !trusted_cert.is_empty() || trust_dir.is_some() || !crl.is_empty() {
         let trust = match build_trust_store(&trusted_cert, trust_dir.as_deref()) {
             Ok(trust) => trust,
             Err(e) => {
@@ -178,7 +180,18 @@ pub(crate) fn cmd_verify_signature(
                 return;
             }
         };
-        match pdf_ops::verify_pdf_signature_bytes_with_trust(&read_input(&input), &trust) {
+        let mut revocation = security::RevocationList::new();
+        for path in &crl {
+            if let Err(e) = revocation.add_file(path) {
+                eprintln!("Error loading CRL {}: {}", path, e);
+                return;
+            }
+        }
+        match pdf_ops::verify_pdf_signature_bytes_with_trust_and_revocation(
+            &read_input(&input),
+            &trust,
+            &revocation,
+        ) {
             Ok(sigs) => {
                 if sigs.is_empty() {
                     println!("No digital signatures found in {}", input);
@@ -217,6 +230,18 @@ pub(crate) fn cmd_verify_signature(
                                 }
                             );
                         }
+                        for cert in &sig.revocation {
+                            let name = if cert.subject.is_empty() {
+                                format!("chain position {}", cert.depth)
+                            } else {
+                                cert.subject.clone()
+                            };
+                            println!(
+                                "    Revocation [{}]: {}",
+                                name,
+                                revocation_status_line(&cert.status)
+                            );
+                        }
                     }
                 }
             }
@@ -225,7 +250,7 @@ pub(crate) fn cmd_verify_signature(
         return;
     }
     #[cfg(not(feature = "sign"))]
-    let _ = (&trusted_cert, &trust_dir);
+    let _ = (&trusted_cert, &trust_dir, &crl);
 
     match pdf_ops::verify_pdf_signature(&input) {
         Ok(sigs) => {
@@ -263,6 +288,22 @@ pub(crate) fn cmd_verify_signature(
             }
         }
         Err(e) => eprintln!("Error verifying signatures: {}", e),
+    }
+}
+
+/// One-line, honest rendering of a revocation status for the CLI report.
+#[cfg(feature = "sign")]
+fn revocation_status_line(status: &security::RevocationStatus) -> String {
+    match status {
+        security::RevocationStatus::NotRevoked => {
+            "not revoked (covered by a fresh, verifying CRL)".to_string()
+        }
+        security::RevocationStatus::Revoked { revoked_at } => {
+            format!("REVOKED at unix epoch {revoked_at}")
+        }
+        security::RevocationStatus::Unchecked { reason } => {
+            format!("unchecked ({reason})")
+        }
     }
 }
 
