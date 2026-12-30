@@ -2,7 +2,8 @@
 
 use super::crypto::{
     aes_cbc_decrypt, aes_cbc_encrypt, compute_owner_entry, compute_user_entry, compute_v5_entries,
-    derive_object_key_aes, derive_object_key_rc4, derive_standard_key, random_vec, rc4_encrypt,
+    compute_v5_perms, derive_object_key_aes, derive_object_key_rc4, derive_standard_key,
+    random_vec, rc4_encrypt,
 };
 use super::types::{EncryptionAlgorithm, PdfSecurity};
 use crate::error::Result;
@@ -164,6 +165,7 @@ impl PdfSecurity {
             let file_key = random_vec(32)?;
             let v5 = compute_v5_entries(user_pw.as_bytes(), owner_eff.as_bytes(), &file_key)?;
             let (u, ue, o, oe) = (v5.u, v5.ue, v5.o, v5.oe);
+            let perms = compute_v5_perms(&file_key, flags, self.encrypt_metadata)?;
             let hex = |b: &[u8]| -> String { b.iter().map(|x| format!("{x:02x}")).collect() };
             let mut dict = format!(
                 "<< /Filter /Standard\n\
@@ -174,12 +176,14 @@ impl PdfSecurity {
                  /OE <{}>\n\
                  /UE <{}>\n\
                  /O <{}>\n\
-                 /U <{}>\n",
+                 /U <{}>\n\
+                 /Perms <{}>\n",
                 flags as i32,
                 hex(&oe),
                 hex(&ue),
                 hex(&o),
                 hex(&u),
+                hex(&perms),
             );
             dict.push_str(
                 " /CF << /StdCF << /CFM /AESV3 /Length 32 >> >>\n /StmF /StdCF\n /StrF /StdCF\n",

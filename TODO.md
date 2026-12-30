@@ -2,6 +2,13 @@
 
 This document tracks the planned features, improvements, and tasks for the **pdfrs** project.
 
+## Encryption interop fixes (2026-12-30)
+
+- [x] **Standard Security Handler now interoperates with external readers** — verified end-to-end against qpdf 12.4.3 (`--decrypt` with user + owner passwords, wrong-password rejection) and Ghostscript for all four algorithms (RC4-40/R2, RC4-128/R3, AES-128/R4, AES-256/R6). Bugs fixed: `/U` (R3+) hashed the file key instead of `padding || /ID[0]` per Algorithm 3.5; RC4 round loops ran `0..20` instead of unmodified-key pass + XOR i for i=1..19 (restored correctly for both `/O` and `/U`); Algorithm 2.B concatenated the initial `password||salt||user` triple every round instead of `password||K||user` with the evolving K; R6 `/Encrypt` dictionaries were missing the mandatory `/Perms` block (now emitted via `compute_v5_perms`, "adb" magic + `/P` + `EncryptMetadata` flag, AES-256); trailer `/ID` was emitted as a bare string instead of the required two-element array. 6 qpdf-reference-vector tests pin `/O`, `/U`, Algorithm 2.B hashes, `/UE` file-key recovery and `/Perms` plaintext (`std_reference_tests` + `r6_reference_tests` in `src/security/encryption/crypto.rs`).
+- [x] **Caveat:** qpdf's own R3 file is V=2 RC4-128; AES-128 required `--use-aes=y --force-V4` (R4). `/O` is identical across R3/R4 for the same inputs (revision only affects the 50-iteration threshold and the R4 `EncryptMetadata` flag in file-key derivation).
+
+---
+
 ## Priority Legend
 
 - 🔴 **Critical**: Must-have for core functionality

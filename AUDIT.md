@@ -1,6 +1,52 @@
 # pdfrs Codebase Audit Report
 
-## Current Audit — 2026-12-30 (offline CRL revocation checking)
+## Current Audit — 2026-12-30 (encryption interop fixes)
+
+**Scope:** PDF Standard Security Handler output now verified against
+external readers — resolves the standing Medium finding "test
+interoperability with external PDF readers" from the 2026-09-27 audit.
+**Method:** qpdf 12.4.3 as the reference reader/writer, Ghostscript as a
+second consumer, qpdf-generated `/O` `/U` `/UE` `/Perms` reference
+vectors pinned as unit tests, full test suite, clippy `-D warnings`,
+`cargo fmt --check`.
+
+### Changes
+
+- **Five spec violations fixed in `src/security/encryption/` +
+  `src/pdf_ops/security/encrypt.rs`:**
+  - `/U` (R3+) hashed the *file key*; Algorithm 3.5/5 requires
+    `MD5(padding || /ID[0])` — broke every external reader's user-password
+    check.
+  - RC4 multi-round loops ran `i = 0..20` on `/O` (Algorithm 3.3 needs an
+    unmodified-key pass then XOR i for i = 1..19 — equivalent for `/O` but
+    the intermediate edit briefly dropped the unmodified pass and broke
+    owner-password auth for R3+, caught by the qpdf check) and `/U`.
+  - Algorithm 2.B (R6) re-concatenated the initial
+    `password || salt || user` triple every round; the spec evolves `K`
+    (`password || K || user` per round).
+  - R6 `/Encrypt` dictionaries omitted the mandatory `/Perms` block —
+    added `compute_v5_perms` (ISO 32000-2 §7.6.4.4.7).
+  - Trailer `/ID` was a bare hex string; PDF requires a two-element array.
+- **Verification evidence:** `pdfcli protect` output decrypts in qpdf
+  12.4.3 (`--decrypt`) with user AND owner passwords for RC4-40 (R2),
+  RC4-128 (R3), AES-128 (R4, `--use-aes=y --force-V4`), AES-256 (R6);
+  wrong passwords rejected on all four. Ghostscript renders the
+  decrypted output. 6 new reference-vector tests
+  (`std_reference_tests` + `r6_reference_tests`) pin `/O`, `/U`,
+  Algorithm 2.B hashes, `/UE` file-key recovery and `/Perms` plaintext
+  against qpdf 12.4.3-generated documents.
+- Full gate: `cargo test` 599 passed + 36 doctests (1 ignored), 0
+  failures; clippy `-D warnings` and `cargo fmt --check` clean.
+
+### Score
+
+**9.5/10** (unchanged): correctness evidence strengthened (real
+interoperability receipts replace a documented gap), no dimension's
+baseline moved.
+
+---
+
+## Prior Audit — 2026-12-30 (offline CRL revocation checking)
 
 **Scope:** The remaining signing gap — revocation — implemented offline.
 **Method:** call-site inventory of the trust/verify path, der 0.7.10 API

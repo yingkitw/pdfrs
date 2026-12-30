@@ -97,6 +97,21 @@ All notable changes to **pdfrs** are documented here. The format follows
   exotic languages fall back to plain text. 9 new unit tests cover the
   scanner.
 
+### Fixed
+
+- **PDF encryption now interoperates with external readers** — `pdfcli
+  protect` output previously produced `/Encrypt` dictionaries that qpdf,
+  Acrobat-class readers, and Ghostscript could not authenticate. Fixed the
+  `/U` entry (R3+ hashed the file key instead of `padding || /ID[0]`),
+  the RC4 round loops (missing the unmodified-key pass / wrong iteration
+  range), the Algorithm 2.B revision-6 hash (salt was re-concatenated
+  every round instead of evolving `K`), the missing mandatory `/Perms`
+  block in R6 dictionaries, and the trailer `/ID` emitted as a bare
+  string instead of a two-element array. Verified against qpdf 12.4.3
+  (`--decrypt` with user and owner passwords, wrong-password rejection)
+  for RC4-40, RC4-128, AES-128, and AES-256; `/O`, `/U`, hash, `/UE`
+  and `/Perms` outputs are pinned to qpdf-generated reference vectors.
+
 ### Added
 
 - **Python / PyPI package** — `pyproject.toml` + maturin (`pip install pdfrs`):

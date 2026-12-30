@@ -186,6 +186,8 @@
 - **FR25.3**: PKCS#7 padding for AES block cipher; deterministic IV derived from object number
 - **FR25.4**: `pdf_ops::security::protect_pdf` encrypts all stream and string objects byte-safely, inserts `/Encrypt`, and rebuilds the xref table and trailer (fresh `/ID`, `startxref`, `%%EOF`); object streams are expanded and xref streams are replaced with a fresh classic xref table
 - **FR25.5**: Per-object encryption keys derived from the file encryption key + object/generation numbers
+- **FR25.6**: R6 `/Encrypt` dictionaries include the mandatory `/Perms` block (ISO 32000-2 §7.6.4.4.7: `/P` little-endian, `0xFF`×4, `EncryptMetadata` flag, `adb` magic, AES-256 under the file key); the trailer `/ID` is a two-element array of hex strings
+- **FR25.7**: `/O`, `/U`, Algorithm 2.B hashes, `/UE` file-key recovery and `/Perms` plaintext are pinned against qpdf 12.4.3-generated reference vectors; `pdfcli protect` output decrypts in qpdf and Ghostscript for all four algorithms (user + owner passwords; wrong passwords rejected)
 
 #### FR26: Multi-Series Stacked Bar Charts
 

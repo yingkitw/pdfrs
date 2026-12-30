@@ -1053,7 +1053,7 @@ fn round_trip_encrypt_one_algorithm(alg: pdfrs::security::EncryptionAlgorithm) {
     // Structure: trailer references /Encrypt, fresh /ID, proper EOF chain.
     let text = String::from_utf8_lossy(&protected);
     assert!(text.contains("/Encrypt"), "{alg:?}");
-    assert!(text.contains("/ID <"), "{alg:?}");
+    assert!(text.contains("/ID [<"), "{alg:?}");
     assert!(protected.ends_with(b"%%EOF\n"), "{alg:?}");
     let sx = parse_startxref(&protected).expect("startxref");
     assert!(

@@ -207,7 +207,7 @@ pub fn encrypt_pdf_bytes_with_id(
         trailer.push_str(&format!("\n/Info {info}"));
     }
     trailer.push_str(&format!(
-        "\n/ID <{id_hex}> <{id_hex}>\n>>\nstartxref\n{xref_start}\n%%EOF\n"
+        "\n/ID [<{id_hex}> <{id_hex}>]\n>>\nstartxref\n{xref_start}\n%%EOF\n"
     ));
     out.extend_from_slice(trailer.as_bytes());
 
