@@ -45,14 +45,15 @@ wasm32 lib build.
   `rustup target add wasm32-unknown-unknown` — was missing locally).
 - `cargo audit` — advisory-DB fetch failed (no network); the RUSTSEC
   finding cannot fire regardless: the crate is absent from the graph.
-  Re-run when network returns. Follow-up: restore `audit.yml` in CI.
+  `audit.yml` restored same day (`bac5f87`, verbatim from `5c3c71e^`) —
+  CI runners execute the real scan on push/PR + weekly cron.
 
 ### Score
 
 **9.5/10** (+0.1): the Low "unmaintained crates" finding is closed — the
-graph now carries no RUSTSEC-flagged crates, which unblocks the
-`audit.yml` workflow (`release.yml` remains blocked on tag-publishing
-side effects).
+graph now carries no RUSTSEC-flagged crates, and the `audit.yml` workflow
+is restored (continuous scanning in CI; `release.yml` remains blocked on
+tag-publishing side effects).
 
 ---
 

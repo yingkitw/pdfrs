@@ -14,7 +14,8 @@ This document tracks the planned features, improvements, and tasks for the **pdf
 ## ttf-parser → skrifa/read-fonts migration (2026-12-30)
 
 - [x] **Last unmaintained dependency removed** (RUSTSEC-2026-0192): `ttf-parser 0.25.1` → `skrifa 0.42` + `read-fonts 0.39`, zero new packages (both already in-tree via `subsetter`; 168 unique packages after, `cargo tree -i ttf-parser` matches nothing). Shared parse entry `src/pdf/mod.rs::parse_font_ref`; 7 call-site files migrated (raster glyph outlines + `horizontal_fit` + `OutlinePen` builder, unicode/CID encoder, text-extraction reverse map, validity gates, 2 tests). Audit score 9.4 → **9.5** (AUDIT.md 2026-12-30).
-- [x] **Verification receipts** — `cargo test` 623 passed + 1 ignored (incl. `raster_parity` 22 glyph-outline parity tests on real system fonts — rasterized output unchanged); clippy `-D warnings` default + `--features api` green; `cargo fmt --check` green; wasm32 lib build green. Follow-up queued: restore `audit.yml` in CI (its blocker is gone).
+- [x] **Verification receipts** — `cargo test` 623 passed + 1 ignored (incl. `raster_parity` 22 glyph-outline parity tests on real system fonts — rasterized output unchanged); clippy `-D warnings` default + `--features api` green; `cargo fmt --check` green; wasm32 lib build green.
+- [x] **`audit.yml` restored** (`bac5f87`, same day) — verbatim from `5c3c71e^`: `rustsec/audit-check@v2.0.0` on push/PR + weekly Monday cron. Local `cargo audit` stays offline-blocked; CI runners do the real scan.
 
 ## Lint guardrails (2026-12-30)
 
@@ -391,7 +392,7 @@ This document tracks the planned features, improvements, and tasks for the **pdf
   - [x] Automated testing on multiple platforms — GitHub Actions matrix (ubuntu/macos/windows) (since removed with the rest of CI)
   - [x] Automated release process — tag-triggered crates.io publish workflow (since removed)
   - [x] Performance regression testing — `cargo bench --no-run` compile check (benchmarks remain; CI runner removed)
-  - [x] Dependency vulnerability scanning — cargo-audit workflow (since removed; run `cargo audit` locally)
+  - [x] Dependency vulnerability scanning — cargo-audit workflow restored 2026-12-30 (`rustsec/audit-check`, push/PR + weekly cron); `cargo audit` locally needs network for the advisory DB
 
 ### 🟢 Medium
 
