@@ -25,7 +25,7 @@ pub(super) fn substitute_font_bytes() -> Option<&'static Vec<u8>> {
         candidates.extend(system_font_candidates());
         for path in candidates {
             if let Ok(bytes) = std::fs::read(&path)
-                && ttf_parser::Face::parse(&bytes, 0).is_ok()
+                && crate::pdf::parse_font_ref(&bytes).is_some()
             {
                 return Some(bytes);
             }

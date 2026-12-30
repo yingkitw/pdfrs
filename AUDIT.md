@@ -1,6 +1,62 @@
 # pdfrs Codebase Audit Report
 
-## Current Audit — 2026-12-14 (CI restored)
+## Current Audit — 2026-12-30 (ttf-parser → skrifa/read-fonts)
+
+**Scope:** Last unmaintained dependency removed from the graph.
+**Method:** full `ttf-parser` call-site inventory (7 files), skrifa 0.42 /
+read-fonts 0.39 API verified against vendored sources, `cargo tree`
+before/after, full test suite, clippy `-D warnings` (default + `api`),
+wasm32 lib build.
+
+### Changes
+
+- **`ttf-parser 0.25.1` (RUSTSEC-2026-0192, unmaintained) removed.**
+  Glyph outlines (`src/raster/`), unicode/CID glyph-id encoding
+  (`src/pdf_generator/unicode_support.rs`), text-extraction reverse
+  mapping (`src/pdf/text_extract.rs`), and the font validity gates now
+  use the maintained `skrifa 0.42` / `read-fonts 0.39` stack (Google
+  Fonts read-fonts project). **Zero new packages**: both were already in
+  the tree via `subsetter` (168 unique packages after the swap;
+  `cargo tree -i ttf-parser` matches nothing).
+- **Shared parse entry point** `src/pdf/mod.rs::parse_font_ref` —
+  validation is deliberately looser than `Face::parse` (sfnt magic +
+  table directory only): fonts missing `head`/`cmap` degrade downstream
+  to fallback metrics / missing-glyph paths instead of hard rejection.
+  Documented on the helper.
+- Outline emission via `skrifa::outline::OutlinePen` (same five methods
+  as the retired `ttf_parser::OutlineBuilder`); skrifa emits `close()`
+  per contour (checked in `outline/unscaled.rs`), so the rasterizer's
+  contour-builder semantics are unchanged. Unhinted draws use
+  `DrawSettings::unhinted(Size::unscaled(), LocationRef::default())`;
+  ambiguous glyf point streams use the default FreeType `PathStyle`,
+  matching ttf-parser's convention. Exact u16 `head`/`hmtx` semantics
+  come from `read_fonts::TableProvider` (promoted to a direct dep —
+  skrifa's high-level `Metrics`/`GlyphMetrics` would parse more tables
+  per call and return f32-scaled advances).
+
+### Evidence
+
+- `cargo test` — **623 passed + 1 ignored** (475 lib, 32 integration,
+  22 `raster_parity` glyph-outline parity on real system fonts, all
+  other suites and 36 doctests; one full run plus targeted re-runs so
+  every suite's result was captured — no exit-130 ambiguity).
+- `cargo fmt --check` green; `cargo clippy --all-targets -- -D warnings`
+  and `--features api` green; wasm32 lib build green (after
+  `rustup target add wasm32-unknown-unknown` — was missing locally).
+- `cargo audit` — advisory-DB fetch failed (no network); the RUSTSEC
+  finding cannot fire regardless: the crate is absent from the graph.
+  Re-run when network returns. Follow-up: restore `audit.yml` in CI.
+
+### Score
+
+**9.5/10** (+0.1): the Low "unmaintained crates" finding is closed — the
+graph now carries no RUSTSEC-flagged crates, which unblocks the
+`audit.yml` workflow (`release.yml` remains blocked on tag-publishing
+side effects).
+
+---
+
+## Prior Audit — 2026-12-14 (CI restored)
 
 **Scope:** GitHub Actions CI, portability fix.
 **Method:** restored `.github/workflows/ci.yml` verbatim from pre-removal

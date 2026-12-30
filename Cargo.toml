@@ -32,7 +32,13 @@ crate-type = ["cdylib", "rlib"]
 regex = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 rayon = { version = "1.10", optional = true }
-ttf-parser = "0.25"
+# Font program reading (glyph outlines for the rasterizer, unicode/CID text
+# encoding, advance widths). skrifa + read-fonts replace ttf-parser
+# (RUSTSEC-2026-0192, unmaintained); both were already in the dependency tree
+# via `subsetter`, so this swap adds no new packages. read-fonts is used
+# directly for cheap lazy `head`/`hmtx` access with exact u16 semantics.
+skrifa = "0.42"
+read-fonts = "0.39"
 wasm-bindgen = { version = "0.2", optional = true }
 wasm-bindgen-futures = { version = "0.4", optional = true }
 pyo3 = { version = "0.23", optional = true, features = ["extension-module", "abi3-py38"] }
@@ -125,3 +131,18 @@ strip = "symbols"
 [[bench]]
 name = "pdf_benchmarks"
 harness = false
+
+# Lint guardrails, three layers:
+# 1. Compile time (this table): the toolchain enforces the deny on every
+#    build, every feature flag, every platform — no CI leg to maintain.
+# 2. Pre-commit hook (.githooks/pre-commit, per-clone opt-in via
+#    `git config core.hooksPath .githooks`): mirrors the CI lint jobs exactly.
+# 3. CI (.github/workflows/ci.yml): canonical backstop for clones that
+#    skipped the hook opt-in.
+#
+# `unsafe_code = "deny"`: the crate parses untrusted PDF/HTML input and
+# contains zero unsafe code (grep-verified 2026-12-30). Do not silence this
+# casually — a scoped allow with a justification comment is the only
+# acceptable exception.
+[lints.rust]
+unsafe_code = "deny"

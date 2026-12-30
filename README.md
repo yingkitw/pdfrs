@@ -420,7 +420,8 @@ Contributions are welcome on [**GitHub**](https://github.com/yingkitw/pdfrs):
 
 1. Fork and branch from `main`.
 2. Run the [local verification gate](docs/CONTRIBUTING.md) (`fmt`, `test`, `clippy`, optional `wasm`/`maturin` checks).
-3. Open a pull request with a clear description and test evidence.
+3. Optional: enable the pre-commit lint hook — `git config core.hooksPath .githooks` — which mirrors CI's fmt + clippy gates. `git commit --no-verify` bypasses it; CI still catches.
+4. Open a pull request with a clear description and test evidence.
 
 [Contributing guide](docs/CONTRIBUTING.md) · [Issues](https://github.com/yingkitw/pdfrs/issues)
 

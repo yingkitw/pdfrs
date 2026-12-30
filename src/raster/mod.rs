@@ -41,7 +41,7 @@
 //! - Anti-aliasing: pages render at 3× (or 2× for very large pages) and are
 //!   box-downsampled, giving smooth edges on fills, strokes, and glyphs.
 //! - When an embedded TrueType font is available, glyph **outlines** are
-//!   rasterised via `ttf-parser` for crisp, shape-accurate text rendering.
+//!   rasterised via `skrifa` for crisp, shape-accurate text rendering.
 //!   Base-14 fonts (no embedded data) fall back to gray glyph-block rectangles,
 //!   unless a substitute system font (or `PDFRS_UNICODE_FONT_PATH`) is
 //!   available, in which case its letterforms are used with the base-14

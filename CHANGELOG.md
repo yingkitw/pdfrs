@@ -78,6 +78,13 @@ All notable changes to **pdfrs** are documented here. The format follows
   the four Liang pattern files (~362 KiB → ~160 KiB) that ship inside the
   binary; they are decompressed once on first use. `pdfcli` release
   binary: ~5.9 MB → ~5.7 MB.
+- **`ttf-parser` replaced by `skrifa`/`read-fonts`** — glyph outline
+  extraction (rasterizer), unicode/CID glyph-id encoding, advance widths,
+  and font validity gates now use the maintained `skrifa 0.42` +
+  `read-fonts 0.39` stack (`ttf-parser 0.25.1` is RUSTSEC-2026-0192,
+  unmaintained). Zero new packages — both were already in the dependency
+  tree via `subsetter`. Shared entry point `pdf::parse_font_ref`;
+  rasterized output is unchanged (`raster_parity` suite green).
 - **`syntect` replaced by a built-in highlighter** — `code_highlight.rs`
   is now a dependency-free per-language scanner (comments, strings,
   numbers, keywords for ~20 language profiles). Removes `syntect` and its

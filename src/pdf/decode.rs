@@ -236,6 +236,7 @@ pub(super) fn decode_utf16be(bytes: &[u8]) -> String {
 mod tests {
     use super::*;
     use crate::pdf::text_extract::resolve_unicode_ttf_path_for_extraction;
+    use skrifa::MetadataProvider;
     use std::fs;
 
     #[test]
@@ -296,17 +297,17 @@ mod tests {
         let Ok(bytes) = fs::read(path) else {
             return;
         };
-        let Ok(face) = ttf_parser::Face::parse(&bytes, 0) else {
+        let Some(face) = crate::pdf::parse_font_ref(&bytes) else {
             return;
         };
 
         let sample = "Unicode test: 你好 Γεια ∑";
         let mut encoded = String::new();
         for ch in sample.chars() {
-            let Some(gid) = face.glyph_index(ch) else {
+            let Some(gid) = face.charmap().map(ch) else {
                 return;
             };
-            encoded.push_str(&format!("{:04X}", gid.0));
+            encoded.push_str(&format!("{:04X}", gid.to_u32()));
         }
 
         assert_eq!(decode_pdf_hex_string(&encoded), sample);

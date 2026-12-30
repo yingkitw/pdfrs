@@ -69,6 +69,7 @@ pub use accessibility::{
 mod accessibility_tests {
     use super::*;
     use crate::elements::Element;
+    use skrifa::MetadataProvider;
 
     #[test]
     fn test_accessibility_options_default() {
@@ -411,8 +412,8 @@ Single column again.
         let Some((bytes, encoder)) = prepare_unicode_font_support() else {
             return;
         };
-        let face = ttf_parser::Face::parse(&bytes, 0).unwrap();
-        let gid = face.glyph_index('你').unwrap().0;
+        let face = crate::pdf::parse_font_ref(&bytes).unwrap();
+        let gid = face.charmap().map('你').map(|g| g.to_u32() as u16).unwrap();
 
         let encoded = encoder.encode_text_as_glyph_ids("你");
         let expected = format!("<{:04X}>", gid);

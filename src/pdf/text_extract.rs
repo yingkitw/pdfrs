@@ -8,6 +8,7 @@ use super::objects::{PdfDocument, PdfObject};
 use super::parser::decompress_stream;
 use super::{re_td, re_tj, re_tj_array, re_tj_hex, re_tj_hex_str, re_tj_str, re_tm};
 use crate::error::Result;
+use skrifa::MetadataProvider;
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
@@ -212,7 +213,7 @@ pub(super) fn resolve_unicode_ttf_path_for_extraction() -> Option<String> {
 pub(super) fn build_unicode_gid_reverse_map() -> Option<HashMap<u16, char>> {
     let font_path = resolve_unicode_ttf_path_for_extraction()?;
     let font_bytes = fs::read(font_path).ok()?;
-    let face = ttf_parser::Face::parse(&font_bytes, 0).ok()?;
+    let face = super::parse_font_ref(&font_bytes)?;
 
     let mut reverse_map = HashMap::new();
 
@@ -222,8 +223,8 @@ pub(super) fn build_unicode_gid_reverse_map() -> Option<HashMap<u16, char>> {
         let Some(ch) = char::from_u32(cp) else {
             continue;
         };
-        if let Some(glyph) = face.glyph_index(ch) {
-            reverse_map.entry(glyph.0).or_insert(ch);
+        if let Some(glyph) = face.charmap().map(ch) {
+            reverse_map.entry(glyph.to_u32() as u16).or_insert(ch);
         }
     }
 

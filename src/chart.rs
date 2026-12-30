@@ -65,10 +65,9 @@ fn parse_chart_language(language: &str) -> Option<ChartKind> {
         r
     } else if let Some(r) = lang.strip_prefix("chart:") {
         r
-    } else if let Some(r) = lang.strip_prefix("chart ") {
-        r.trim()
     } else {
-        return None;
+        let r = lang.strip_prefix("chart ")?;
+        r.trim()
     };
     Some(match rest {
         "" | "bar" | "column" => ChartKind::Bar,

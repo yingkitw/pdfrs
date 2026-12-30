@@ -11,6 +11,20 @@ This document tracks the planned features, improvements, and tasks for the **pdf
 
 ---
 
+## ttf-parser → skrifa/read-fonts migration (2026-12-30)
+
+- [x] **Last unmaintained dependency removed** (RUSTSEC-2026-0192): `ttf-parser 0.25.1` → `skrifa 0.42` + `read-fonts 0.39`, zero new packages (both already in-tree via `subsetter`; 168 unique packages after, `cargo tree -i ttf-parser` matches nothing). Shared parse entry `src/pdf/mod.rs::parse_font_ref`; 7 call-site files migrated (raster glyph outlines + `horizontal_fit` + `OutlinePen` builder, unicode/CID encoder, text-extraction reverse map, validity gates, 2 tests). Audit score 9.4 → **9.5** (AUDIT.md 2026-12-30).
+- [x] **Verification receipts** — `cargo test` 623 passed + 1 ignored (incl. `raster_parity` 22 glyph-outline parity tests on real system fonts — rasterized output unchanged); clippy `-D warnings` default + `--features api` green; `cargo fmt --check` green; wasm32 lib build green. Follow-up queued: restore `audit.yml` in CI (its blocker is gone).
+
+## Lint guardrails (2026-12-30)
+
+- [x] **Three-layer lint defense** (no new dependencies): pre-commit hook + manifest lints + CI backstop.
+  - **Pre-commit hook** `.githooks/pre-commit` — exact parity copy of the CI lint jobs: `cargo fmt --check` → `cargo clippy --all-targets -- -D warnings` → `cargo clippy --all-targets --features api -- -D warnings` (fast-fail order). Per-clone opt-in: `git config core.hooksPath .githooks`; `--no-verify` bypass documented in the script header. Documented in `docs/CONTRIBUTING.md` (Linting) and `README.md` (Contributing).
+  - **Manifest** `[lints.rust] unsafe_code = "deny"` in `Cargo.toml` — compile-time enforcement on every build, feature flag, and platform; grep-verified zero unsafe code (2026-12-30; sole grep hit is a keyword string in `code_highlight.rs`).
+  - **CI** `.github/workflows/ci.yml` stays the canonical backstop; the stale "no CI pipeline" claim in `docs/CONTRIBUTING.md` was fixed in the same change.
+- [x] **Baseline green before wiring** — never wire a born-red gate. Fixed the 3 clippy findings blocking the baseline first: `question_mark` (`src/chart.rs`), `for_kv_map` + `needless_bool` (`src/pdf/sandbox.rs`); behavior-preserving, full `cargo test` green afterwards.
+- [x] **End-to-end verification** — `git config core.hooksPath .githooks` + `git hook run pre-commit`: all three gates ran and printed `pre-commit: OK` (fmt clean; clippy 4.7s warm default features, 52s warm `--features api`).
+
 ## Formal validation (2025-12-04)
 
 - [x] **`formalmethods` dev-dep** (0.2.2) — `tests/proof_validation.rs`: bounded `proof::*` on `validate_pdf_bytes`, PDF load paths, `sandbox_pdf_bytes`, `unescape_pdf_string`, `decode_pdf_hex_string` (6 tests; `cargo test --test proof_validation`)

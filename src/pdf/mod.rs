@@ -46,6 +46,19 @@ mod text_extract;
 mod validation;
 
 pub(crate) use decode::decode_pdf_hex_string_with_map;
+
+/// Parse font-program bytes into a skrifa `FontRef` (the maintained successor
+/// to `ttf-parser::Face::parse`).
+///
+/// Validation is looser than the old `Face::parse` (sfnt magic + table
+/// directory only): fonts lacking `head`/`cmap` are accepted here and degrade
+/// downstream to fallback metrics and missing-glyph paths instead of being
+/// rejected outright. Shared by the rasterizer, text extraction, and the
+/// unicode/CID encoder.
+pub(crate) fn parse_font_ref(bytes: &[u8]) -> Option<skrifa::FontRef<'_>> {
+    skrifa::FontRef::from_index(bytes, 0).ok()
+}
+
 pub use decode::{decode_pdf_hex_string, decode_with_encoding, unescape_pdf_string};
 pub use diff::{PdfDiff, diff_pdf_bytes};
 pub use objects::{PdfDocument, PdfObject, PdfValue};

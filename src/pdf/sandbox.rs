@@ -21,7 +21,7 @@ impl PdfDocument {
         }
 
         // Pass 2: strip dangerous keys from remaining dictionaries and streams
-        for (_, obj) in self.objects.iter_mut() {
+        for obj in self.objects.values_mut() {
             match obj {
                 PdfObject::Dictionary(dict) => Self::strip_dangerous_keys(dict),
                 PdfObject::Stream { dictionary, .. } => Self::strip_dangerous_keys(dictionary),
@@ -63,10 +63,7 @@ impl PdfDocument {
             return true;
         }
         // Launch actions or embedded malicious scripts in string form
-        if content.contains("/S /Launch") || content.contains("/Launch") {
-            return true;
-        }
-        false
+        content.contains("/S /Launch") || content.contains("/Launch")
     }
 
     /// Recursively convert a PdfValue to a string for scanning.

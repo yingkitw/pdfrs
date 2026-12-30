@@ -40,8 +40,11 @@ cargo build
 cargo test
 ```
 
-Develop on [**github.com/yingkitw/pdfrs**](https://github.com/yingkitw/pdfrs). There is
-**no CI pipeline** (GitHub Actions workflows were intentionally removed). Run the
+Develop on [**github.com/yingkitw/pdfrs**](https://github.com/yingkitw/pdfrs). CI
+(`.github/workflows/ci.yml`, restored 2026-12-14) runs `cargo fmt --check`,
+`cargo clippy --all-targets -- -D warnings` (default and `--features api`), and
+the test matrix on every push and pull request — it is the canonical lint
+backstop. Run the
 full local gate before submitting changes:
 
 ```bash
@@ -66,9 +69,21 @@ cargo fmt
 
 ### Linting
 
+CI enforces `cargo clippy --all-targets -- -D warnings` and
+`cargo clippy --all-targets --features api -- -D warnings`; `unsafe_code = "deny"`
+in `Cargo.toml` enforces the no-unsafe rule at compile time on every build,
+feature flag, and platform.
+
+To catch the lint gates locally before each commit, enable the pre-commit hook
+(a per-clone opt-in — git cannot ship auto-enabled hooks safely):
+
 ```bash
-cargo clippy
+git config core.hooksPath .githooks
 ```
+
+The hook mirrors the CI lint jobs exactly (fmt first, then both clippy
+invocations, fast-fail), so a locally green commit is CI-green. Bypass a
+single commit with `git commit --no-verify`; CI still catches it.
 
 ## Contributing Guidelines
 

@@ -3,6 +3,11 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 
+use read_fonts::TableProvider;
+use skrifa::{GlyphId, MetadataProvider};
+
+use crate::pdf::parse_font_ref;
+
 #[derive(Debug, Clone)]
 pub(crate) struct UnicodeFontEncoder {
     font_bytes: Vec<u8>,
@@ -14,8 +19,12 @@ pub(crate) struct UnicodeFontEncoder {
 
 impl UnicodeFontEncoder {
     fn from_font_bytes(font_bytes: Vec<u8>) -> Option<Self> {
-        let face = ttf_parser::Face::parse(&font_bytes, 0).ok()?;
-        let fallback_gid = face.glyph_index('?').map(|g| g.0).unwrap_or(0);
+        let face = parse_font_ref(&font_bytes)?;
+        let fallback_gid = face
+            .charmap()
+            .map('?')
+            .map(|g| g.to_u32() as u16)
+            .unwrap_or(0);
         Some(Self {
             font_bytes,
             fallback_gid,
@@ -30,8 +39,12 @@ impl UnicodeFontEncoder {
         original_font_bytes: Vec<u8>,
         remapper: subsetter::GlyphRemapper,
     ) -> Option<Self> {
-        let face = ttf_parser::Face::parse(&subset_font_bytes, 0).ok()?;
-        let fallback_gid = face.glyph_index('?').map(|g| g.0).unwrap_or(0);
+        let face = parse_font_ref(&subset_font_bytes)?;
+        let fallback_gid = face
+            .charmap()
+            .map('?')
+            .map(|g| g.to_u32() as u16)
+            .unwrap_or(0);
         Some(Self {
             font_bytes: subset_font_bytes,
             fallback_gid,
@@ -47,18 +60,16 @@ impl UnicodeFontEncoder {
         }
 
         let gid = if let Some(ref original) = self.original_font_bytes {
-            let original_gid = ttf_parser::Face::parse(original, 0)
-                .ok()
-                .and_then(|face| face.glyph_index(ch).map(|g| g.0))
+            let original_gid = parse_font_ref(original)
+                .and_then(|face| face.charmap().map(ch).map(|g| g.to_u32() as u16))
                 .unwrap_or(self.fallback_gid);
             self.remapper
                 .as_ref()
                 .and_then(|r| r.get(original_gid))
                 .unwrap_or(original_gid)
         } else {
-            ttf_parser::Face::parse(&self.font_bytes, 0)
-                .ok()
-                .and_then(|face| face.glyph_index(ch).map(|g| g.0))
+            parse_font_ref(&self.font_bytes)
+                .and_then(|face| face.charmap().map(ch).map(|g| g.to_u32() as u16))
                 .unwrap_or(self.fallback_gid)
         };
 
@@ -72,9 +83,8 @@ impl UnicodeFontEncoder {
             .original_font_bytes
             .as_ref()
             .unwrap_or(&self.font_bytes);
-        ttf_parser::Face::parse(bytes, 0)
-            .ok()
-            .and_then(|face| face.glyph_index(ch))
+        parse_font_ref(bytes)
+            .and_then(|face| face.charmap().map(ch))
             .is_some()
     }
 
@@ -85,12 +95,14 @@ impl UnicodeFontEncoder {
 
     /// Horizontal advance in PDF font units (1/1000 em).
     fn advance_for_gid(&self, gid: u16) -> u16 {
-        let Ok(face) = ttf_parser::Face::parse(&self.font_bytes, 0) else {
+        let Some(face) = parse_font_ref(&self.font_bytes) else {
             return 500;
         };
-        let upem = face.units_per_em().max(1) as u32;
+        let upem = face.head().map(|h| h.units_per_em()).unwrap_or(0).max(1) as u32;
         let adv = face
-            .glyph_hor_advance(ttf_parser::GlyphId(gid))
+            .hmtx()
+            .ok()
+            .and_then(|h| h.advance(GlyphId::from(gid)))
             .unwrap_or((upem / 2) as u16) as u32;
         ((adv * 1000 + upem / 2) / upem) as u16
     }
@@ -254,7 +266,7 @@ fn load_unicode_font_bytes() -> Option<Vec<u8>> {
         let Ok(bytes) = fs::read(&path) else {
             continue;
         };
-        if ttf_parser::Face::parse(&bytes, 0).is_ok() {
+        if parse_font_ref(&bytes).is_some() {
             return Some(bytes);
         }
     }
@@ -274,17 +286,17 @@ pub(super) fn prepare_unicode_font_support_with_subsetting(
     let original_bytes = load_unicode_font_bytes()?;
 
     let (subset_bytes, remapper) = if let Some(used_chars) = chars {
-        let face = ttf_parser::Face::parse(&original_bytes, 0).ok()?;
+        let face = parse_font_ref(&original_bytes)?;
         let mut glyph_ids = HashSet::new();
         for ch in used_chars {
-            if let Some(gid) = face.glyph_index(*ch) {
-                glyph_ids.insert(gid.0);
+            if let Some(gid) = face.charmap().map(*ch) {
+                glyph_ids.insert(gid.to_u32() as u16);
             }
         }
         // Always include page chrome / punctuation so footers and wrapping stay valid.
         for ch in " Page0123456789.-_/,:;!?()[]{}\"'`+*=<>@#$%&|\\".chars() {
-            if let Some(gid) = face.glyph_index(ch) {
-                glyph_ids.insert(gid.0);
+            if let Some(gid) = face.charmap().map(ch) {
+                glyph_ids.insert(gid.to_u32() as u16);
             }
         }
         // Always include .notdef (GID 0)

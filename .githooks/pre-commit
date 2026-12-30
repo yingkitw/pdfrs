@@ -1,0 +1,20 @@
+#!/bin/sh
+# Pre-commit lint gate — a parity copy of the CI lint jobs in
+# .github/workflows/ci.yml (fmt + clippy, same flags, fast-fail order).
+#
+# Bypass: `git commit --no-verify` skips this hook; CI still catches it.
+#
+# Opt-in (per clone): git config core.hooksPath .githooks
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+
+echo "pre-commit: cargo fmt --check"
+cargo fmt --check
+
+echo "pre-commit: cargo clippy --all-targets -- -D warnings"
+cargo clippy --all-targets -- -D warnings
+
+echo "pre-commit: cargo clippy --all-targets --features api -- -D warnings"
+cargo clippy --all-targets --features api -- -D warnings
+
+echo "pre-commit: OK"

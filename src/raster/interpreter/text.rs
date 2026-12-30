@@ -1,6 +1,11 @@
 //! Text showing and glyph outline painting for the content-stream interpreter.
 
+use crate::pdf::parse_font_ref;
 use crate::raster::surface::{Color, GlyphOutlineBuilder, Surface, fill_polygons_raw};
+use read_fonts::TableProvider;
+use skrifa::instance::{LocationRef, Size};
+use skrifa::outline::DrawSettings;
+use skrifa::{FontRef, GlyphId, MetadataProvider};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) enum TextPaint {
@@ -37,9 +42,9 @@ pub(super) fn draw_text_bytes(surface: &mut Surface, raw: &[u8]) {
 
     // If we have an embedded TTF, rasterise actual glyph outlines.
     if let Some(ttf_bytes) = metrics.as_ref().and_then(|m| m.embedded_ttf.as_ref())
-        && let Ok(face) = ttf_parser::Face::parse(ttf_bytes, 0)
+        && let Some(face) = parse_font_ref(ttf_bytes)
     {
-        let upem = face.units_per_em().max(1) as f32;
+        let upem = face.head().map(|h| h.units_per_em()).unwrap_or(0).max(1) as f32;
         let scale = size / upem;
         let tm = surface.text_matrix;
         // Text-space cursor: baseline origin is (0,0); the text matrix maps
@@ -64,12 +69,18 @@ pub(super) fn draw_text_bytes(surface: &mut Surface, raw: &[u8]) {
 
                 if gid > 0 {
                     let mut builder = GlyphOutlineBuilder::new();
-                    let _ = face.outline_glyph(ttf_parser::GlyphId(gid), &mut builder);
+                    // Missing glyphs or invalid outlines draw nothing, exactly
+                    // like the retired ttf-parser `outline_glyph` call.
+                    if let Some(glyph) = face.outline_glyphs().get(GlyphId::from(gid)) {
+                        let _ = glyph.draw(
+                            DrawSettings::unhinted(Size::unscaled(), LocationRef::default()),
+                            &mut builder,
+                        );
+                    }
                     // Fit the outline to the advance width the PDF declares, so
                     // a mismatch between the font program's own metrics and the
                     // PDF width table cannot make glyphs overlap.
-                    let x_scale =
-                        horizontal_fit(&face, ttf_parser::GlyphId(gid), advance_units, upem);
+                    let x_scale = horizontal_fit(&face, GlyphId::from(gid), advance_units, upem);
                     let contours = screen_contours(
                         surface,
                         &builder.contours,
@@ -91,9 +102,14 @@ pub(super) fn draw_text_bytes(surface: &mut Surface, raw: &[u8]) {
                 let advance_units = metrics.as_ref().map(|m| m.advance(cp)).unwrap_or(500);
                 let advance_pt = advance_units as f32 * size / 1000.0;
 
-                if let Some(gid) = face.glyph_index(ch) {
+                if let Some(gid) = face.charmap().map(ch) {
                     let mut builder = GlyphOutlineBuilder::new();
-                    let _ = face.outline_glyph(gid, &mut builder);
+                    if let Some(glyph) = face.outline_glyphs().get(gid) {
+                        let _ = glyph.draw(
+                            DrawSettings::unhinted(Size::unscaled(), LocationRef::default()),
+                            &mut builder,
+                        );
+                    }
                     let x_scale = horizontal_fit(&face, gid, advance_units, upem);
                     let contours = screen_contours(
                         surface,
@@ -148,12 +164,12 @@ pub(super) fn draw_text_bytes(surface: &mut Surface, raw: &[u8]) {
 /// overlap the neighbouring glyph. Scaling the outline — and only the
 /// outline — keeps the PDF's advance-based layout while removing the overlap.
 pub(super) fn horizontal_fit(
-    face: &ttf_parser::Face<'_>,
-    gid: ttf_parser::GlyphId,
+    face: &FontRef<'_>,
+    gid: GlyphId,
     advance_units: u16,
     upem: f32,
 ) -> f32 {
-    let natural = face.glyph_hor_advance(gid).unwrap_or(0) as f32 * 1000.0 / upem;
+    let natural = face.hmtx().ok().and_then(|h| h.advance(gid)).unwrap_or(0) as f32 * 1000.0 / upem;
     if natural <= 0.0 {
         return 1.0;
     }

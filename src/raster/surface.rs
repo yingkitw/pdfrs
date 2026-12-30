@@ -603,7 +603,8 @@ pub(super) fn fill_polygons_raw(surface: &mut Surface, polys: &[Vec<(f32, f32)>]
     }
 }
 
-/// Builder that collects glyph outline contours from `ttf_parser`.
+/// Builder that collects glyph outline contours from a skrifa `OutlinePen`
+/// (the maintained successor to `ttf_parser::OutlineBuilder`).
 pub(super) struct GlyphOutlineBuilder {
     pub(super) contours: Vec<Vec<(f32, f32)>>,
     current: Vec<(f32, f32)>,
@@ -622,7 +623,7 @@ impl GlyphOutlineBuilder {
     }
 }
 
-impl ttf_parser::OutlineBuilder for GlyphOutlineBuilder {
+impl skrifa::outline::OutlinePen for GlyphOutlineBuilder {
     fn move_to(&mut self, x: f32, y: f32) {
         if !self.current.is_empty() {
             self.contours.push(std::mem::take(&mut self.current));
